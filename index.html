@@ -282,11 +282,11 @@ const M=[
  {id:'hugo',n:'Maison de Victor Hugo',s:'Victor Hugo',a:'4e',la:48.85467,lo:2.36681,d:50,cl:[1],ok:1,o:[600,1080],g:"Maison d'écrivain"},
  {id:'balzac',n:'Maison de Balzac',s:'Balzac',a:'16e',la:48.85526,lo:2.28095,d:30,cl:[1],ok:1,o:[600,1080],g:"Maison d'écrivain"},
  {id:'bourdelle',n:'Musée Bourdelle',s:'Bourdelle',a:'15e',la:48.84325,lo:2.31865,d:60,cl:[1],ok:1,o:[600,1080],g:'Sculpture'},
- {id:'zadkine',n:'Musée Zadkine',s:'Zadkine',a:'6e',la:48.8433,lo:2.3336,d:35,cl:[1],ok:1,o:[600,1080],g:'Sculpture'},
+ {id:'zadkine',n:'Musée Zadkine',s:'Zadkine',a:'6e',la:48.84299,lo:2.33344,d:35,cl:[1],ok:1,o:[600,1080],g:'Sculpture'},
  {id:'liberation',n:'Musée de la Libération de Paris',s:'Libération',a:'14e',la:48.83409,lo:2.33171,d:75,cl:[1],ok:1,o:[600,1080],g:'Mémoire'},
  {id:'legion',n:"Musée de la Légion d'honneur",s:"Légion d'honneur",a:'7e',la:48.86049,lo:2.32478,d:60,cl:[1,2],ok:1,o:[780,1080],g:'Histoire'},
  {id:'curie',n:'Musée Curie',s:'Curie',a:'5e',la:48.84424,lo:2.34479,d:35,cl:[0,1,2],ok:1,o:[780,1020],g:'Sciences'},
- {id:'fragonard',n:'Musée du Parfum Fragonard',s:'Fragonard',a:'9e',la:48.8712,lo:2.3295,d:35,cl:[],ok:1,o:[540,1080],oh:{0:[540,1020]},g:'Parfum'},
+ {id:'fragonard',n:'Musée du Parfum Fragonard',s:'Fragonard',a:'9e',la:48.87116,lo:2.32967,d:35,cl:[],ok:1,o:[540,1080],oh:{0:[540,1020]},g:'Parfum'},
  {id:'shoah',n:'Mémorial de la Shoah',s:'Mémorial Shoah',a:'4e',la:48.85463,lo:2.35604,d:90,cl:[6],ok:1,o:[600,1080],e:15,g:'Mémoire'},
  {id:'prefecture',n:'Musée de la Préfecture de police',s:'Préf. de police',a:'5e',la:48.84941,lo:2.34828,d:45,cl:[0,1,6],ok:1,o:[570,1020],note:'Réservation obligatoire. Ouvert aussi certains samedis.',g:'Histoire'},
  {id:'bible',n:'Musée Bible et Terre Sainte',s:'Bible et Terre Sainte',a:'6e',la:48.84838,lo:2.32969,d:30,cl:[0,1,2,3,4,5],ok:0,o:[900,1080],note:"Réouverture annoncée pour 2026 sous le nom de musée archéologique des pays de la Bible : vérifie qu'il a bien rouvert, et ses horaires.",g:'Archéologie'},
@@ -1057,7 +1057,7 @@ function init3D(){
         artsmetiers:{sty:GO,wash:W_GOTH,h:[22,17],sc:{}},ima:{sty:MD,wash:W_STEEL},immigration:{sty:AD,wash:W_WARM},marine:{sty:AD,wash:W_WARM},homme:{sty:AD,wash:W_WARM},cite:{sty:AD,wash:W_WARM},
         musique:{sty:MD,wash:W_WHITE},mahj:{sc:{ch:13}},armee:{sc:{lu:5.6,ch:24}},delacroix:{sty:HO,sc:{ch:13}},moreau:{sty:HO,sc:{ch:0}},henner:{sty:HO,wash:W_BRICK,sc:{ch:0}},carnavalet:{h:[15,14],sc:{ch:14}},petitpalais:{sc:{lu:0,ch:0}},
         mam:{sty:AD,wash:W_WHITE},cernuschi:{sc:{ch:13}},cognacq:{sty:HO,sc:{ch:13}},vieromantique:{sty:HO,h:[9],sc:{ch:0,lu:4}},hugo:{wash:W_BRICK,sc:{ch:13}},balzac:{sty:HO,h:[7],sc:{ch:0,lu:5}},bourdelle:{sty:HO,wash:W_BRICK,sc:{lu:0,ch:12}},
-        liberation:{wash:W_STONE},legion:{sc:{ch:0}},curie:{sty:HO,wash:W_BRICK,sc:{ch:0}},shoah:{sty:MD,wash:W_STONE},prefecture:{sty:MD,wash:W_STEEL},bible:{sty:GO,wash:W_BRICK},poste:{sty:MD,wash:W_WARM}};
+        liberation:{wash:W_STONE},zadkine:{sty:HO,sc:{ch:0,lu:3.5}},fragonard:{sc:{ch:13}},legion:{sc:{ch:0}},curie:{sty:HO,wash:W_BRICK,sc:{ch:0}},shoah:{sty:MD,wash:W_STONE},prefecture:{sty:MD,wash:W_STEEL},bible:{sty:GO,wash:W_BRICK},poste:{sty:MD,wash:W_WARM}};
       for(const id in meta.museums){
         const m=meta.museums[id],p=pins[id],o=MU[id]||{};if(!p||!m.p.length)continue;
         const b=base(m.p,o.h,o.sty||CL,o.wash,o.flat);p.rmat=mkM({color:p.hmat.color.clone()},0);put(b,p.rmat);
