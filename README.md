@@ -3,8 +3,9 @@
 Une carte gravée de Paris en 3D pour visiter 40 musées de la capitale : le site calcule des journées de visite réalistes (trajets, temps d'entrée, déjeuner, jours de fermeture), les trace sur la carte et chronomètre chaque journée.
 
 - Carte en 3D dans le style d'un plan ancien : papier, encre, hachures.
-- Musées et monuments dessinés un par un : toits à la Mansart avec lucarnes et cheminées, dômes, flèches, colonnades, arcs-boutants de Notre-Dame, verrière et horloges d'Orsay, pavillons du Louvre, Grande Arche évidée.
-- Toucher un musée ou un monument le cadre en entier sur la carte.
+- Musées et monuments dessinés un par un, d'un trait plus fin que le reste de la ville : toits à la Mansart avec lucarnes et cheminées, corniches, portes, dômes, flèches, colonnades, arcs-boutants de Notre-Dame, verrière et horloges d'Orsay, pavillons du Louvre, Grande Arche évidée, groupes sculptés et étoile de l'Arc de triomphe, dômes blancs du Sacré-Cœur.
+- Quelques repères en plus : arc du Carrousel, pylônes du pont Alexandre-III, fontaine Stravinsky, Lion de Belfort, fontaines de la Concorde et de Saint-Sulpice.
+- Toucher un musée ou un monument le cadre en entier sur la carte, et tourne la carte vers sa façade principale quand elle est cachée.
 - Une fiche par musée : description, œuvres à voir, adresse, métro, horaires (y compris quand ils changent le week-end).
 - Une fiche pour vingt monuments, ouverte en touchant leur nom sur la carte.
 
@@ -20,7 +21,8 @@ Le site est statique : `index.html` et `paris.json` suffisent, sans installation
 - Les horaires ont été recoupés en décembre 2026 avec les sites des musées et des offices de tourisme, mais ils changent (jours fériés, travaux, nocturnes) : à revérifier avant de partir. Les durées de visite et les temps de trajet sont des estimations.
 - Les hauteurs sont exagérées et les îlots simplifiés ; la proche banlieue est stylisée.
 - Musées et monuments partent de leur vrai plan, mais leurs toits, dômes et colonnades sont dessinés de façon évocatrice, sans relevé exact.
-- Les musées Zadkine et Fragonard ne sont pas nommés dans les données : leur bâtiment est celui qui se trouve le plus près de l'adresse.
+- Les musées Zadkine et Fragonard ne sont pas nommés dans les données : leur bâtiment est celui qui se trouve le plus près de l'adresse. Le musée Zadkine, au fond de sa cour, ne se voit bien qu'en vue de dessus (2D).
+- Le drapeau sous l'Arc de triomphe est celui des jours de cérémonie. Le canal Saint-Martin n'est dessiné que là où il est à ciel ouvert : les tronçons couverts, de la Bastille à la rue du Faubourg-du-Temple, ont été retirés à la main.
 
 ## Données et crédits
 
