@@ -680,8 +680,9 @@ function init3D(){
     const facade=(mat,det)=>{mat.onBeforeCompile=s=>{
       Object.assign(s.uniforms,U);s.uniforms.uDet={value:det||0};
       s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;\nattribute vec2 hk;\nvarying vec2 vHk;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.0)).xyz;\nvHk=hk;');
-      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;\nvarying vec2 vHk;\nuniform float uMode;\nuniform vec3 uA;\nuniform vec3 uB;\nuniform vec3 uG;\nuniform vec3 uSun;\nuniform float uDet;').replace('#include <color_fragment>',`#include <color_fragment>
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;\nvarying vec2 vHk;\nuniform float uMode;\nuniform vec3 uA;\nuniform vec3 uB;\nuniform vec3 uG;\nuniform vec3 uSun;\nuniform float uDet;\nfloat lodf(float u,float v){return 1.-smoothstep(.22,.62,max(fwidth(u),fwidth(v)));}').replace('#include <color_fragment>',`#include <color_fragment>
       { vec3 fn=normalize(cross(dFdx(vWp),dFdy(vWp)));
+        float sty=uDet<-.5?vHk.x:uDet;
         if(abs(fn.y)<.5){
           vec2 tt=normalize(vec2(-fn.z,fn.x));
           float a=dot(vWp.xz,tt),u=a/.0027,v=vWp.y/${FH},fu=fract(u),fv=fract(v);
@@ -698,13 +699,46 @@ function init3D(){
             float l2=1.-smoothstep(.17-w,.17+w,abs(fract(q2)-.5));
             float k=mix(max(l1,l2*dk),.34+.2*dk,smoothstep(.25,.6,w));
             diffuseColor.rgb=mix(diffuseColor.rgb,uA,sd*k*.85);
-            if(uDet>.5){
-              float bu=a/.0034,bv=vWp.y/.00516,gu=fract(bu),gv=fract(bv),ax=abs(gu-.5);
-              float ld=1.-smoothstep(.22,.62,max(fwidth(bu),fwidth(bv)));
-              float bay=max(step(ax,.2)*step(.2,gv)*step(gv,.62),step(length(vec2(ax,(gv-.62)*1.27)),.2)*step(.62,gv));
-              float hz=1.-smoothstep(.0,.35,abs(fract((a+vWp.y)/.0007)-.5));
-              diffuseColor.rgb=mix(diffuseColor.rgb,uA,ld*bay*(.42+.3*hz));
-              diffuseColor.rgb=mix(diffuseColor.rgb,uA,ld*.5*step(gv,.05));
+            if(sty>.5){
+              // Motif de façade propre à chaque édifice, gravé à l'encre. am : abscisse le long du mur, m : hauteur, en mètres.
+              float am=a*1000.,m=vWp.y/${(EX/1000).toFixed(6)},ik=0.,ld=1.;
+              float hz=1.-smoothstep(.0,.35,abs(fract((am+m)/.7)-.5));
+              if(sty<1.5){        // pierre classique : baies cintrées, bandeaux d'étage, soubassement à refends
+                float bu=am/3.4,bv=m/4.3,gu=fract(bu),gv=fract(bv),ax=abs(gu-.5);ld=lodf(bu,bv);
+                float bay=max(step(ax,.2)*step(.2,gv)*step(gv,.62),step(length(vec2(ax,(gv-.62)*1.27)),.2)*step(.62,gv));
+                ik=max(bay*(.42+.3*hz),.5*step(gv,.05));
+                ik=max(ik,step(m,4.3)*(1.-bay)*.3*step(fract(m/.72),.14));
+              }else if(sty<2.5){  // gothique : hautes lancettes en ogive, contreforts
+                float bu=am/2.9,bv=m/11.,gu=fract(bu),gv=fract(bv),ax=abs(gu-.5);ld=lodf(bu,bv*2.5);
+                float bay=step(ax,.17*(1.-smoothstep(.6,.86,gv)))*step(.1,gv);
+                ik=max(bay*(.45+.3*hz),.5*step(gv,.025));
+                ik=max(ik,.42*step(.455,ax));
+              }else if(sty<3.5){  // mur-rideau : allèges et meneaux
+                float bu=am/1.7,bv=m/3.5,gu=fract(bu),gv=fract(bv);ld=lodf(bu,bv);
+                ik=max(max(.55*step(gv,.16),.4*step(gu,.09)),.14*hz);
+              }else if(sty<4.5){  // Art déco : hautes baies droites sur plusieurs étages
+                float bu=am/4.4,bv=m/14.,gu=fract(bu),gv=fract(bv),ax=abs(gu-.5);ld=lodf(bu,bv*3.);
+                float bay=step(ax,.17)*step(.1,gv)*step(gv,.84);
+                ik=max(bay*(.4+.3*hz),.45*step(.955,gv));
+                ik=max(ik,bay*.55*step(fract(m/2.8),.07));
+              }else if(sty<5.5){  // ossature d'acier : planchers, poteaux, croix de contreventement
+                float bu=am/12.8,bv=m/7.,gu=fract(bu),gv=fract(bv);ld=lodf(bu,bv);
+                ik=max(.6*step(min(abs(gu-gv),abs(gu+gv-1.)),.028),max(.6*step(gv,.05),.5*step(gu,.03)));
+                ik=max(ik,.22*step(fract(am/1.6),.08));
+              }else if(sty<6.5){  // treillis de fer : on voit à travers
+                vec2 p=vec2(am,m)/4.2;ld=lodf(p.x,p.y);
+                float mem=step(min(abs(fract(p.x+p.y)-.5),abs(fract(p.x-p.y)-.5)),.1);
+                if(mem<.5&&ld>.4)discard;
+                ik=mem*.22;
+              }else if(sty<7.5){  // verrière : petits bois
+                float bu=am/2.4,bv=m/1.5;ld=lodf(bu,bv);
+                ik=max(.5*step(fract(bu),.07),.5*step(fract(bv),.09));
+              }else{              // maison : fenêtres droites et leurs volets
+                float bu=am/2.7,bv=m/3.2,gu=fract(bu),gv=fract(bv),ax=abs(gu-.5),fl=step(.24,gv)*step(gv,.72);ld=lodf(bu,bv);
+                ik=max(step(ax,.19)*fl*(.45+.3*hz),.4*step(gv,.045));
+                ik=max(ik,.26*step(.19,ax)*step(ax,.27)*fl);
+              }
+              diffuseColor.rgb=mix(diffuseColor.rgb,uA,ld*ik);
             }
           }else if(uMode>.5){
             float rnd=fract(sin(dot(floor(vec2(u,v)),vec2(12.9898,78.233)))*43758.5453);
@@ -716,7 +750,11 @@ function init3D(){
             totalEmissiveRadiance+=mix(uA*mix(.11,blk*.4,lod2),wc*win*step(.6,rnd),lod)+uG*exp(-vWp.y/.0045);
           }
         }else if(uMode>1.5&&uMode<2.5){
-          if(abs(fn.y)<.985){
+          if(sty>6.5&&sty<7.5){
+            vec2 hx=fn.xz;float hl=length(hx);vec2 t2=hl>.03?vec2(-hx.y,hx.x)/hl:vec2(1.,0.);
+            float bu=dot(vWp.xz,t2)*1000./2.4,bv=vWp.y/${(EX/1000).toFixed(6)}/1.2,ld=lodf(bu,bv);
+            diffuseColor.rgb=mix(diffuseColor.rgb,uA,ld*max(.5*step(fract(bu),.07),.5*step(fract(bv),.1)));
+          }else if(abs(fn.y)<.985){
             float q=vWp.y/.00078,w=fwidth(q)+.0001;
             float l=1.-smoothstep(.1-w,.1+w,abs(fract(q)-.5));
             diffuseColor.rgb=mix(diffuseColor.rgb,uA,mix(l,.2,smoothstep(.25,.6,w))*.4);
@@ -868,14 +906,17 @@ function init3D(){
     }
     // Musées et monuments, dessinés en détail : vrai plan, murs gravés, toits à la Mansart, dômes, tours, colonnades, et tous les angles repassés à l'encre.
     {
-      const W_PAPER='#F8F0DC',W_STONE='#EDE0C2',W_SLATE='#B7C1BF',W_GOLD='#E3BE5E',W_COPPER='#A6C4AE',W_GLASS='#CCDCD8',W_IRON='#8A7360',W_DARK='#A39A8C',W_BLUE='#9DB7D6',W_GREEN='#A7C8A2',W_RED='#DB8E7E';
+      const W_PAPER='#F8F0DC',W_STONE='#EDE0C2',W_SLATE='#B7C1BF',W_GOLD='#E3BE5E',W_COPPER='#A6C4AE',W_GLASS='#C6DCD6',W_IRON='#8A7360',W_DARK='#8C8274',W_BLUE='#9DB7D6',W_GREEN='#A7C8A2',W_RED='#DB8E7E',
+        W_GOTH='#E7DFCB',W_WHITE='#FFFDF6',W_WARM='#F4E6C8',W_STEEL='#F1EFE8';
+      // motifs de façade : 1 pierre classique, 2 gothique, 3 mur-rideau, 4 Art déco, 5 ossature d'acier, 6 treillis de fer, 7 verrière, 8 maison
+      const CL=1,GO=2,MD=3,AD=4,FR=5,LA=6,GL=7,HO=8;
       const mkM=(o,det)=>facade(new T.MeshPhongMaterial(Object.assign({flatShading:true,shininess:0,specular:0x000000,side:T.DoubleSide},o)),det);
-      const wallS=mkM({color:C(W_PAPER)},1),roofS=mkM({color:C(W_SLATE)},0),stoneR=mkM({color:C(W_STONE)},0),darkW=mkM({color:C(W_DARK)},1),partM=mkM({vertexColors:true},0);
+      const specM=mkM({vertexColors:true},-1),roofS=mkM({color:C(W_SLATE)},0),stoneR=mkM({color:C(W_STONE)},0);
       const edgeS=new T.LineBasicMaterial({color:C(ST.edge[0]),transparent:true,opacity:.82,depthWrite:false});edgeS.onBeforeCompile=edgeM.onBeforeCompile;
       const ink=(geo,parent,thr)=>{const l=new T.LineSegments(new T.EdgesGeometry(geo,thr||22),edgeS);(parent||scene).add(l);return l;};
       const RISE=[0,3.4,5.2],L=meta.landmarks||{},MO=meta.monuments||{};
       // socle : le vrai plan du bâtiment, ses murs et son toit (à la Mansart quand il est fourni, plat sinon)
-      const base=(plist,hOver)=>{
+      const base=(plist,hOver,sty,wash)=>{
         const pos=[],wi=[],rp=[],ri=[];let top=0;
         for(const pl of plist){
           const hm=hOver||pl.h,h=hm*EX*KM,rings=[];let n=0;
@@ -898,9 +939,12 @@ function init3D(){
           }
         }
         const g=(p,i)=>{const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(p,3));ge.setIndex(i);return ge;};
-        return {walls:g(pos,wi),roof:g(rp,ri),top};
+        const walls=g(pos,wi),nv=pos.length/3,c=C(wash||W_PAPER),col=new Float32Array(nv*3),hk=new Float32Array(nv*2);
+        for(let q=0;q<nv;q++){col[q*3]=c.r;col[q*3+1]=c.g;col[q*3+2]=c.b;hk[q*2]=sty==null?CL:sty;}
+        walls.setAttribute('color',new T.BufferAttribute(col,3));walls.setAttribute('hk',new T.BufferAttribute(hk,2));
+        return {walls,roof:g(rp,ri),top};
       };
-      const put=(b,roofMat,wallMat)=>{[new T.Mesh(b.walls,wallMat||wallS),new T.Mesh(b.roof,roofMat)].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m);});ink(b.walls);ink(b.roof,null,28);};
+      const put=(b,roofMat)=>{[new T.Mesh(b.walls,specM),new T.Mesh(b.roof,roofMat)].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m);});ink(b.walls);ink(b.roof,null,28);};
       // pièces, en mètres dans le repère du bâtiment : x vers la façade, z sur le côté, y vers le haut
       const box=(cx,cz,sx,sz,y0,h)=>new T.BoxGeometry(sx,h,sz).translate(cx,y0+h/2,cz);
       const cyl=(cx,cz,r,y0,h,n,rt)=>new T.CylinderGeometry(rt==null?r:rt,r,h,n||14).translate(cx,y0+h/2,cz);
@@ -919,11 +963,11 @@ function init3D(){
       const quad=q=>[[1,1],[1,-1],[-1,1],[-1,-1]].map(q);
       // réunit des pièces en un seul volume, chacune avec son lavis
       const merge=list=>{
-        const pos=[],col=[];
-        for(const it of list){const c=C(it[1]);for(const g0 of (Array.isArray(it[0])?it[0]:[it[0]])){const g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position.array;for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);col.push(c.r,c.g,c.b);}}}
-        const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));ge.setAttribute('color',new T.Float32BufferAttribute(col,3));return ge;
+        const pos=[],col=[],hk=[];
+        for(const it of list){const c=C(it[1]),st=it[2]||0;for(const g0 of (Array.isArray(it[0])?it[0]:[it[0]])){const g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position.array;for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);col.push(c.r,c.g,c.b);hk.push(st,0);}}}
+        const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));ge.setAttribute('color',new T.Float32BufferAttribute(col,3));ge.setAttribute('hk',new T.Float32BufferAttribute(hk,2));return ge;
       };
-      const stand=(list,x,z,ang)=>{const geo=merge(list),g=new T.Group();g.position.set(x,0,z);g.rotation.y=ang;g.scale.set(KM,EX*KM,KM);const m=new T.Mesh(geo,partM);m.castShadow=true;m.receiveShadow=true;g.add(m);ink(geo,g,24);scene.add(g);};
+      const stand=(list,x,z,ang)=>{const geo=merge(list),g=new T.Group();g.position.set(x,0,z);g.rotation.y=ang;g.scale.set(KM,EX*KM,KM);const m=new T.Mesh(geo,specM);m.castShadow=true;m.receiveShadow=true;g.add(m);ink(geo,g,24);scene.add(g);};
       // repère posé sur le centre de gravité du plan ; x pointe vers la façade principale, donnée par son cap
       const frame=(mo,bearing)=>{
         const r=mo.p[0].r[0],n=r.length/2,X=[],Z=[];let cx=0,cz=0,A=0;
@@ -936,67 +980,69 @@ function init3D(){
         return {x:cx,z:cz,ang:Math.atan2(-uz,ux),Fp,Fm,Sp,Sm,loc:(lo,la)=>{const dx=(wx(lo)-cx)*1000,dz=(wz(la)-cz)*1000;return [dx*ux+dz*uz,-dx*uz+dz*ux];}};
       };
       const mon=(k,bearing,hB,fn,o)=>{const mo=MO[k];if(!mo||!mo.p.length)return;const F=frame(mo,bearing);
-        if(hB!==0)put(base(mo.p,hB),(o&&o.roof)||roofS,o&&o.wall);
+        if(hB!==0)put(base(mo.p,hB,o&&o.sty,o&&o.wash),(o&&o.roof)||roofS);
         const list=fn?fn(F):null;if(list&&list.length)stand(list,F.x,F.z,F.ang);};
       const extra=(id,bearing,fn)=>{const mu=meta.museums[id];if(!mu||!mu.p.length||mu.a==null)return;const F=frame(mu,bearing);stand(fn(F),F.x,F.z,F.ang);};
 
       /* --- les musées --- */
+      const MSTY={cluny:GO,artsmetiers:GO,marine:AD,homme:AD,cite:AD,mam:AD,immigration:AD,ima:MD,poste:MD,musique:MD,branly:MD,shoah:MD,prefecture:MD,bible:MD,
+        rodin:HO,picasso:HO,carnavalet:HO,cognacq:HO,mahj:HO,delacroix:HO,moreau:HO,henner:HO,vieromantique:HO,hugo:HO,balzac:HO,bourdelle:HO,curie:HO,cernuschi:HO,liberation:HO};
       for(const id in meta.museums){
         const mu=meta.museums[id],p=pins[id];if(!p||!mu.p.length)continue;
-        const b=base(mu.p);p.rmat=mkM({color:p.hmat.color.clone()},0);put(b,p.rmat);
+        const b=base(mu.p,null,MSTY[id]||CL);p.rmat=mkM({color:p.hmat.color.clone()},0);put(b,p.rmat);
         p.y0=b.top;p.g.position.y=b.top;
       }
       if(pins.artsdeco&&pins.louvre)pins.artsdeco.y0=pins.artsdeco.g.position.y=pins.louvre.y0;
       if(pins.plans&&pins.armee)pins.plans.y0=pins.plans.g.position.y=pins.armee.y0;
       // Orsay : la verrière de l'ancienne gare et les deux pavillons d'horloge côté Seine
-      extra('orsay',15,F=>{const z0=-F.Sm+24,z1=F.Sp-24;return [[vaultZ(z0,z1,0,17,36,8),W_GLASS],[[box(F.Fp-9,z0-6,17,17,32,9),box(F.Fp-9,z1+6,17,17,32,9)],W_PAPER],[[pyr(F.Fp-9,z0-6,17.5,17.5,41,9),pyr(F.Fp-9,z1+6,17.5,17.5,41,9)],W_SLATE]];});
-      extra('petitpalais',280,F=>{const x=F.Fp-13;return [[cyl(x,0,11,22,7,18),W_PAPER],[dome(x,0,11,29,13,18),W_SLATE],[cyl(x,0,2,42,4,8),W_SLATE],[row(F.Fp+1,-9,F.Fp+1,9,6,.9,0,13),W_STONE]];});
-      extra('legion',0,F=>{const x=F.Fp-9;return [[cyl(x,0,9,0,16,18),W_PAPER],[dome(x,0,9.3,16,6,18),W_SLATE]];});
+      extra('orsay',15,F=>{const z0=-F.Sm+24,z1=F.Sp-24;return [[vaultZ(z0,z1,0,17,36,8),W_GLASS,GL],[[box(F.Fp-9,z0-6,17,17,32,9),box(F.Fp-9,z1+6,17,17,32,9)],W_PAPER,CL],[[pyr(F.Fp-9,z0-6,17.5,17.5,41,9),pyr(F.Fp-9,z1+6,17.5,17.5,41,9)],W_SLATE]];});
+      extra('petitpalais',280,F=>{const x=F.Fp-13;return [[cyl(x,0,11,22,7,18),W_PAPER,CL],[dome(x,0,11,29,13,18),W_SLATE],[cyl(x,0,2,42,4,8),W_SLATE],[row(F.Fp+1,-9,F.Fp+1,9,6,.9,0,13),W_STONE]];});
+      extra('legion',0,F=>{const x=F.Fp-9;return [[cyl(x,0,9,0,16,18),W_PAPER,CL],[dome(x,0,9.3,16,6,18),W_SLATE]];});
       extra('immigration',200,F=>[[row(F.Fp+2.6,-F.Sm+4,F.Fp+2.6,F.Sp-4,22,.55,0,13),W_STONE],[box(F.Fp+1.3,(F.Sp-F.Sm)/2,5,F.Sp+F.Sm-4,13,1.2),W_STONE]]);
-      if(L.pyramide)stand([[pyr(0,0,35,35,0,21.6),W_GLASS],[[pyr(26,26,7,7,0,4.5),pyr(-26,26,7,7,0,4.5),pyr(26,-26,7,7,0,4.5)],W_GLASS]],mx(L.pyramide.x),mz(L.pyramide.y),-L.pyramide.a);
+      if(L.pyramide)stand([[pyr(0,0,35,35,0,21.6),W_GLASS,GL],[[pyr(26,26,7,7,0,4.5),pyr(-26,26,7,7,0,4.5),pyr(26,-26,7,7,0,4.5)],W_GLASS,GL]],mx(L.pyramide.x),mz(L.pyramide.y),-L.pyramide.a);
 
       /* --- les monuments --- */
       mon('notredame',290,22,F=>{const x1=F.Fp-15,x0=-F.Fm+10,xc=F.Fp-78;return [
-        [box((x0+x1)/2,0,x1-x0,14,22,11),W_PAPER],[gableX(x0,x1,0,7.5,33,10),W_SLATE],[box(xc,0,14,46,22,11),W_PAPER],[gableZ(-23,23,xc,7.5,33,10),W_SLATE],
-        [[box(F.Fp-7.5,13.5,13,13,0,69),box(F.Fp-7.5,-13.5,13,13,0,69),box(F.Fp-7.5,0,11,14,0,44)],W_PAPER],[cone(xc,0,2.6,43,53,8),W_SLATE]];});
+        [box((x0+x1)/2,0,x1-x0,14,22,11),W_GOTH,GO],[gableX(x0,x1,0,7.5,33,10),W_SLATE],[box(xc,0,14,46,22,11),W_GOTH,GO],[gableZ(-23,23,xc,7.5,33,10),W_SLATE],
+        [[box(F.Fp-7.5,13.5,13,13,0,69),box(F.Fp-7.5,-13.5,13,13,0,69),box(F.Fp-7.5,0,11,14,0,44)],W_GOTH,GO],[cone(xc,0,2.6,43,53,8),W_SLATE]];},{sty:GO,wash:W_GOTH});
       mon('pantheon',290,27,F=>[
-        [cyl(0,0,17,27,7,20),W_PAPER],[ring(0,0,15.6,20,.9,34,14),W_STONE],[cyl(0,0,13.2,34,14,20),W_PAPER],[cyl(0,0,16.2,48,2,20),W_STONE],
+        [cyl(0,0,17,27,7,20),W_WARM],[ring(0,0,15.6,20,.9,34,14),W_STONE],[cyl(0,0,13.2,34,14,20),W_WARM,CL],[cyl(0,0,16.2,48,2,20),W_STONE],
         [dome(0,0,14,50,17,18),W_SLATE],[cyl(0,0,3.4,66,9,10),W_PAPER],[dome(0,0,3.4,75,4,10),W_SLATE],
-        [row(F.Fp-1.5,-13.5,F.Fp-1.5,13.5,6,1.15,0,19),W_STONE],[box(F.Fp-6,0,13,31,19,3),W_STONE],[gableX(F.Fp-12.5,F.Fp+.5,0,15.5,22,6),W_STONE]]);
+        [row(F.Fp-1.5,-13.5,F.Fp-1.5,13.5,6,1.15,0,19),W_STONE],[box(F.Fp-6,0,13,31,19,3),W_STONE],[gableX(F.Fp-12.5,F.Fp+.5,0,15.5,22,6),W_STONE]],{wash:W_WARM});
       mon('sacre',180,26,F=>{const xc=F.Fp-34,xb=-F.Fm+7;return [
-        [box(xc,0,32,32,26,10),W_PAPER],[cyl(xc,0,8.6,36,20,16),W_PAPER],[dome(xc,0,8.8,56,21,16),W_PAPER],[cyl(xc,0,2.4,76,6,8),W_PAPER],[cone(xc,0,2.4,82,5,8),W_PAPER],
-        [quad(q=>cyl(xc+q[0]*13,q[1]*13,4.2,30,9,10)),W_PAPER],[quad(q=>dome(xc+q[0]*13,q[1]*13,4.4,39,9,10)),W_PAPER],
-        [box(xb,0,11,11,0,68),W_PAPER],[cyl(xb,0,5,68,8,10),W_PAPER],[dome(xb,0,5.2,76,9,10),W_PAPER]];},{roof:stoneR});
+        [box(xc,0,32,32,26,10),W_WHITE,CL],[cyl(xc,0,8.6,36,20,16),W_WHITE],[dome(xc,0,8.8,56,21,16),W_WHITE],[cyl(xc,0,2.4,76,6,8),W_WHITE],[cone(xc,0,2.4,82,5,8),W_WHITE],
+        [quad(q=>cyl(xc+q[0]*13,q[1]*13,4.2,30,9,10)),W_WHITE],[quad(q=>dome(xc+q[0]*13,q[1]*13,4.4,39,9,10)),W_WHITE],
+        [box(xb,0,11,11,0,68),W_WHITE,CL],[cyl(xb,0,5,68,8,10),W_WHITE],[dome(xb,0,5.2,76,9,10),W_WHITE]];},{roof:stoneR,wash:W_WHITE});
       mon('dome',185,28,F=>{const xc=F.Fp-27;return [
-        [box(xc,0,34,34,28,8),W_PAPER],[cyl(xc,0,13.6,36,6,20),W_PAPER],[ring(xc,0,14.4,16,.85,42,14),W_STONE],[cyl(xc,0,12.4,42,14,20),W_PAPER],[cyl(xc,0,14.6,56,2,20),W_STONE],
+        [box(xc,0,34,34,28,8),W_WARM,CL],[cyl(xc,0,13.6,36,6,20),W_WARM],[ring(xc,0,14.4,16,.85,42,14),W_STONE],[cyl(xc,0,12.4,42,14,20),W_WARM,CL],[cyl(xc,0,14.6,56,2,20),W_STONE],
         [dome(xc,0,13.6,58,23,20),W_GOLD],[cyl(xc,0,3.2,80,11,10),W_GOLD],[cone(xc,0,2.4,91,16,8),W_GOLD],
-        [row(F.Fp-1,-9,F.Fp-1,9,6,1,0,14),W_STONE],[box(F.Fp-3.5,0,7,22,14,2.5),W_STONE]];});
+        [row(F.Fp-1,-9,F.Fp-1,9,6,1,0,14),W_STONE],[box(F.Fp-3.5,0,7,22,14,2.5),W_STONE]];},{wash:W_WARM});
       mon('opera',190,24,F=>{const xa=F.Fp-58,xs=F.Fp-100;return [
         [cyl(xa,0,25,29,7,24),W_PAPER],[dome(xa,0,25.5,36,11,24),W_COPPER],[cyl(xa,0,3,46.5,5,10),W_COPPER],
-        [box(xs,0,32,54,29,20),W_PAPER],[gableZ(-27,27,xs,16,49,9),W_COPPER],
+        [box(xs,0,32,54,29,20),W_PAPER,CL],[gableZ(-27,27,xs,16,49,9),W_COPPER],
         [row(F.Fp-2,-30,F.Fp-2,30,16,.9,9,13),W_STONE],[box(F.Fp-5,0,10,66,22,4),W_STONE]];});
       mon('madeleine',190,4,F=>{const xc=(F.Fp-F.Fm)/2,Ln=F.Fp+F.Fm-16,hw=(F.Sp+F.Sm)/2-2.5,zc=(F.Sp-F.Sm)/2;return [
         [box(xc,zc,Ln-10,hw*2-11,4,20),W_PAPER],
         [row(xc-Ln/2,zc-hw,xc+Ln/2,zc-hw,18,1.05,4,19).concat(row(xc-Ln/2,zc+hw,xc+Ln/2,zc+hw,18,1.05,4,19),row(xc+Ln/2,zc-hw,xc+Ln/2,zc+hw,8,1.05,4,19),row(xc-Ln/2,zc-hw,xc-Ln/2,zc+hw,8,1.05,4,19)),W_STONE],
-        [box(xc,zc,Ln+3,hw*2+3,23,3.5),W_STONE],[gableX(xc-Ln/2-1.5,xc+Ln/2+1.5,zc,hw+1.5,26.5,7),W_SLATE]];},{roof:stoneR});
+        [box(xc,zc,Ln+3,hw*2+3,23,3.5),W_STONE],[gableX(xc-Ln/2-1.5,xc+Ln/2+1.5,zc,hw+1.5,26.5,7),W_SLATE]];},{roof:stoneR,sty:0,wash:W_STONE});
       mon('arc',116,0,()=>{const s=new T.Shape();s.moveTo(-22.5,0);s.lineTo(-7.3,0);s.lineTo(-7.3,22);s.absarc(0,22,7.3,Math.PI,0,true);s.lineTo(7.3,0);s.lineTo(22.5,0);s.lineTo(22.5,50);s.lineTo(-22.5,50);s.lineTo(-22.5,0);
         return [[new T.ExtrudeGeometry(s,{depth:22,bevelEnabled:false,curveSegments:8}).rotateY(Math.PI/2).translate(-11,0,0),W_PAPER],[[box(0,0,23.4,46.4,36,1),box(0,0,23.4,46.4,45,1.4)],W_STONE]];});
       mon('hoteldeville',260,20,F=>{const zp=Math.min(F.Sp,F.Sm)-9;return [
-        [box(F.Fp-10,0,8,8,25,20),W_PAPER],[cone(F.Fp-10,0,4.6,45,12,8),W_SLATE],
-        [[box(F.Fp-9,zp,15,15,20,8),box(F.Fp-9,-zp,15,15,20,8)],W_PAPER],[[pyr(F.Fp-9,zp,15.5,15.5,28,11),pyr(F.Fp-9,-zp,15.5,15.5,28,11)],W_SLATE]];});
+        [box(F.Fp-10,0,8,8,25,20),W_PAPER,CL],[cone(F.Fp-10,0,4.6,45,12,8),W_SLATE],
+        [[box(F.Fp-9,zp,15,15,20,8),box(F.Fp-9,-zp,15,15,20,8)],W_PAPER,CL],[[pyr(F.Fp-9,zp,15.5,15.5,28,11),pyr(F.Fp-9,-zp,15.5,15.5,28,11)],W_SLATE]];});
       mon('sulpice',285,20,F=>{const x1=F.Fp-14,x0=-F.Fm+8,xt=F.Fp-74;return [
-        [box((x0+x1)/2,0,x1-x0,17,20,12),W_PAPER],[gableX(x0,x1,0,9,32,6),W_SLATE],[box(xt,0,16,52,20,12),W_PAPER],[gableZ(-26,26,xt,8.5,32,6),W_SLATE],
-        [box(F.Fp-7,0,14,56,0,31),W_PAPER],[row(F.Fp-.6,-15,F.Fp-.6,15,8,1,0,14).concat(row(F.Fp-.6,-15,F.Fp-.6,15,8,.9,16,12)),W_STONE],
-        [[box(F.Fp-7,22,12,12,31,16),box(F.Fp-7,-22,12,12,31,16)],W_PAPER],[[cyl(F.Fp-7,22,5.6,47,22,12),cyl(F.Fp-7,-22,5.6,47,18,12)],W_PAPER]];});
-      mon('stjacques',0,52,()=>[[quad(q=>cone(q[0]*5,q[1]*5,1.3,52,7,6)),W_PAPER]],{roof:stoneR});
-      mon('montparnasse',0,210,null,{wall:darkW,roof:mkM({color:C(W_DARK)},0)});
+        [box((x0+x1)/2,0,x1-x0,17,20,12),W_GOTH,CL],[gableX(x0,x1,0,9,32,6),W_SLATE],[box(xt,0,16,52,20,12),W_GOTH,CL],[gableZ(-26,26,xt,8.5,32,6),W_SLATE],
+        [box(F.Fp-7,0,14,56,0,31),W_GOTH],[row(F.Fp-.6,-15,F.Fp-.6,15,8,1,0,14).concat(row(F.Fp-.6,-15,F.Fp-.6,15,8,.9,16,12)),W_STONE],
+        [[box(F.Fp-7,22,12,12,31,16),box(F.Fp-7,-22,12,12,31,16)],W_GOTH,CL],[[cyl(F.Fp-7,22,5.6,47,22,12),cyl(F.Fp-7,-22,5.6,47,18,12)],W_GOTH,CL]];},{wash:W_GOTH});
+      mon('stjacques',0,52,()=>[[quad(q=>cone(q[0]*5,q[1]*5,1.3,52,7,6)),W_GOTH]],{roof:stoneR,sty:GO,wash:W_GOTH});
+      mon('montparnasse',0,210,null,{sty:MD,wash:W_DARK,roof:mkM({color:C(W_DARK)},0)});
       mon('pompidou',280,42,F=>{const z0=-F.Sm+12,z1=F.Sp-12,xf=F.Fp+2.6,n=9;return [
         [tube(new T.Vector3(xf,5,z1),new T.Vector3(xf,39,z0),2.1),W_RED],[[7,14,21,28,35].map(y=>box(F.Fp+1,(F.Sp-F.Sm)/2,1.6,F.Sp+F.Sm-4,y,.9)),W_STONE],
-        [Array.from({length:n},(_,i)=>cyl(-F.Fm-1.6,z0+(z1-z0)*i/(n-1),1.3,0,45,8)),W_BLUE],[Array.from({length:n-1},(_,i)=>cyl(-F.Fm-1.6,z0+(z1-z0)*(i+.5)/(n-1),.9,0,43,8)),W_GREEN]];},{roof:stoneR});
+        [Array.from({length:n},(_,i)=>cyl(-F.Fm-1.6,z0+(z1-z0)*i/(n-1),1.3,0,45,8)),W_BLUE],[Array.from({length:n-1},(_,i)=>cyl(-F.Fm-1.6,z0+(z1-z0)*(i+.5)/(n-1),.9,0,43,8)),W_GREEN]];},{roof:stoneR,sty:FR,wash:W_STEEL});
       mon('grandpalais',95,22,F=>{const xn=F.Fp-42,z0=-F.Sm+22,z1=F.Sp-22;return [
-        [vaultZ(z0,z1,xn,27,22,15),W_GLASS],[vaultX(-F.Fm+70,xn,0,20,22,13),W_GLASS],[cyl(xn,0,21,30,5,20),W_GLASS],[dome(xn,0,21,35,11,20),W_GLASS],[cyl(xn,0,2.5,46,5,8),W_SLATE]];},{roof:stoneR});
-      mon('institut',5,18,F=>{const q=F.loc(2.33694,48.85737),x=q[0],z=q[1];return [[cyl(x,z,11,18,13,18),W_PAPER],[cyl(x,z,12,31,1.5,18),W_STONE],[dome(x,z,11,32.5,13,18),W_SLATE],[cyl(x,z,2.6,45,6,8),W_GOLD],[cone(x,z,2.6,51,4,8),W_GOLD]];});
-      mon('bourse',0,20,()=>[[cyl(0,0,20,20,3,24),W_PAPER],[dome(0,0,20,23,14,24),W_GLASS]],{roof:stoneR});
+        [vaultZ(z0,z1,xn,27,22,15),W_GLASS,GL],[vaultX(-F.Fm+70,xn,0,20,22,13),W_GLASS,GL],[cyl(xn,0,21,30,5,20),W_GLASS,GL],[dome(xn,0,21,35,11,20),W_GLASS,GL],[cyl(xn,0,2.5,46,5,8),W_SLATE]];},{roof:stoneR});
+      mon('institut',5,18,F=>{const q=F.loc(2.33694,48.85737),x=q[0],z=q[1];return [[cyl(x,z,11,18,13,18),W_WARM,CL],[cyl(x,z,12,31,1.5,18),W_STONE],[dome(x,z,11,32.5,13,18),W_SLATE],[cyl(x,z,2.6,45,6,8),W_GOLD],[cone(x,z,2.6,51,4,8),W_GOLD]];});
+      mon('bourse',0,20,()=>[[cyl(0,0,20,20,3,24),W_PAPER],[dome(0,0,20,23,14,24),W_GLASS,GL]],{roof:stoneR});
       // la tour Eiffel : quatre piliers inclinés, deux plateformes, la flèche
       if(L.eiffel){
         const leg=(sx,sz)=>{const b=[sx*52,sz*52],t=[sx*30,sz*30],p=[],idx=[];
@@ -1004,11 +1050,11 @@ function init3D(){
           for(let i=0;i<4;i++){const j=(i+1)%4;idx.push(i,j,4+i,j,4+j,4+i);}
           const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(p,3));ge.setIndex(idx);return ge;};
         const up=(sb,st,h,y)=>new T.CylinderGeometry(st/Math.SQRT2,sb/Math.SQRT2,h,4,1).rotateY(Math.PI/4).translate(0,y+h/2,0);
-        stand([[quad(q=>leg(q[0],q[1])),W_IRON],[[box(0,0,80,80,57,5),box(0,0,44,44,115,4),box(0,0,14,14,276,4)],W_IRON],[[up(62,36,55,60),up(32,9,160,117),up(8,1.5,48,278)],W_IRON]],mx(L.eiffel.x),mz(L.eiffel.y),-L.eiffel.a);
+        stand([[quad(q=>leg(q[0],q[1])),W_IRON,LA],[[box(0,0,80,80,57,5),box(0,0,44,44,115,4),box(0,0,14,14,276,4)],W_IRON],[[up(62,36,55,60),up(32,9,160,117),up(8,1.5,48,278)],W_IRON,LA]],mx(L.eiffel.x),mz(L.eiffel.y),-L.eiffel.a);
       }
       // la Grande Arche : un cube évidé
       mon('arche',296,0,()=>{const s=new T.Shape([[-54,0],[54,0],[54,110],[-54,110]].map(p=>new T.Vector2(p[0],p[1]))),hl=new T.Path([[-35,9],[35,9],[35,92],[-35,92]].map(p=>new T.Vector2(p[0],p[1])));s.holes.push(hl);
-        return [[new T.ExtrudeGeometry(s,{depth:112,bevelEnabled:false}).rotateY(Math.PI/2).translate(-56,0,0),W_PAPER]];});
+        return [[new T.ExtrudeGeometry(s,{depth:112,bevelEnabled:false}).rotateY(Math.PI/2).translate(-56,0,0),W_WHITE,MD]];});
       // obélisque et colonnes, au centre de leur place
       const at=(id,list)=>{const m=MBY[id];if(m)stand(list,wx(m.lo),wz(m.la),0);};
       at('obelisque',[[box(0,0,4,4,0,4),W_STONE],[cyl(0,0,1.5,4,19,4,.95),W_RED],[cone(0,0,.95,23,2,4),W_GOLD]]);
