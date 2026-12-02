@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Speedrun Paris</title>
+<meta name="description" content="Visiter les 40 musées gratuits de Paris en un minimum de jours : carte gravée en 3D, journées de visite réalistes et chrono.">
+<meta name="theme-color" content="#F2EAD6">
+<meta property="og:title" content="Speedrun Paris">
+<meta property="og:description" content="Les 40 musées gratuits de Paris en un minimum de jours : carte gravée en 3D, journées de visite et chrono.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='6' width='28' height='20' rx='3' fill='%2317408B' stroke='%231F6B4E' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23E23A2E'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Martian+Mono:wght@400..700&display=swap" rel="stylesheet">
@@ -68,6 +73,22 @@ button:disabled{opacity:.45;cursor:default}
 .ctl{position:absolute;right:12px;top:calc(70px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px}
 .ctl button{width:42px;height:42px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 10px rgba(16,28,48,.2);display:grid;place-items:center;font:800 12.5px/1 var(--f-display);color:var(--ink)}
 .ctl svg{width:22px;height:22px}
+.ctl .vw{display:grid;width:42px;border-radius:21px;background:#fff;box-shadow:0 2px 10px rgba(16,28,48,.2);overflow:hidden}
+.ctl .vw button{width:42px;height:36px;border-radius:0;box-shadow:none;background:none;color:var(--ink-2)}
+.ctl .vw button[aria-pressed="true"]{background:var(--plaque);color:#fff}
+/* écran d'accueil : un cartouche de plan ancien, l'objectif et la règle du jeu */
+.intro{position:absolute;inset:0;z-index:20;overflow-y:auto;display:grid;place-items:center;padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));background:rgb(var(--skyrgb));color:var(--on-sky);transition:opacity .35s}
+.intro.out{opacity:0;pointer-events:none}
+.intro .card{width:min(100%,460px);padding:24px 22px 22px;background:var(--halo);border:1.5px solid #3B2C20;outline:1px solid #3B2C20;outline-offset:5px}
+.intro .plaque{margin:26px 0 22px}
+.intro .goal{margin:0 0 20px;font:700 21px/1.25 var(--f-display);text-wrap:balance}
+.intro ol{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:14px}
+.intro li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:13px;align-items:start;font-size:15.5px;line-height:1.38}
+.intro li i{display:grid;place-items:center;width:34px;height:34px;border-radius:5px;background:var(--plaque);color:#fff;font:800 18px/1 var(--f-display);font-style:normal;box-shadow:0 0 0 2.5px var(--frame)}
+.intro li b{display:block;font-size:16.5px}
+.intro .tally{margin:0 0 20px;padding:12px 0;border-top:1px solid var(--track);border-bottom:1px solid var(--track);font:500 13px/1.45 var(--f-mono)}
+.intro .btn{width:100%;min-height:54px;font-size:17.5px}
+@media (prefers-reduced-motion:reduce){.intro{transition:none}}
 .toast{position:absolute;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(72%,340px);padding:9px 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:13.5px;line-height:1.3;text-align:center;pointer-events:none}
 
 /* panneau */
@@ -208,10 +229,12 @@ h3{margin:22px 0 2px;font:700 17px/1.2 var(--f-display)}
   </header>
   <div class="ctl" id="ctl">
     <button id="b-north" aria-label="Remettre le nord en haut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4.2 9H7.8z" fill="#E23A2E"/><path d="M12 21l-4.2-9h8.4z" fill="#B5BFCC"/></svg></button>
-    <button id="b-tilt" aria-label="Passer de la vue inclinée à la vue de dessus">2D</button>
+    <div class="vw" role="group" aria-label="Vue de la carte"><button id="b-3d" aria-pressed="true" aria-label="Vue en relief, 3D">3D</button><button id="b-2d" aria-pressed="false" aria-label="Vue de dessus, 2D">2D</button></div>
     <button id="b-fit" aria-label="Recadrer la vue"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="b-goal" aria-label="Revoir l'objectif du jeu">?</button>
   </div>
   <div class="toast" id="toast" hidden></div>
+  <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-t" hidden></div>
   <section class="sheet" id="sheet">
     <button class="grab" id="grab" aria-label="Agrandir ou réduire le panneau"><i></i></button>
     <div class="tabs" role="tablist" aria-label="Vues">
@@ -265,7 +288,7 @@ const M=[
  {id:'fragonard',n:'Musée du Parfum Fragonard',s:'Fragonard',a:'9e',la:48.8712,lo:2.3295,d:35,cl:[],ok:0,o:[540,1080],g:'Parfum'},
  {id:'shoah',n:'Mémorial de la Shoah',s:'Mémorial Shoah',a:'4e',la:48.85463,lo:2.35604,d:90,cl:[6],ok:1,o:[600,1080],e:15,g:'Mémoire'},
  {id:'prefecture',n:'Musée de la Préfecture de police',s:'Préf. de police',a:'5e',la:48.84941,lo:2.34828,d:45,cl:[0,1,6],ok:1,o:[570,1020],note:'Réservation obligatoire. Ouvert aussi certains samedis.',g:'Histoire'},
- {id:'bible',n:'Musée Bible et Terre Sainte',s:'Bible et Terre Sainte',a:'6e',la:48.84838,lo:2.32969,d:30,cl:[0,1,2,3,4,5],ok:0,o:[900,1080],note:'Réouverture annoncée pour 2026, horaires à confirmer.',g:'Archéologie'},
+ {id:'bible',n:'Musée Bible et Terre Sainte',s:'Bible et Terre Sainte',a:'6e',la:48.84838,lo:2.32969,d:30,cl:[0,1,2,3,4,5],ok:0,o:[900,1080],note:'Réouverture annoncée en 2026 : vérifie qu\'il a bien rouvert et ses horaires.',g:'Archéologie'},
  {id:'homme',n:"Musée de l'Homme",s:'Homme',a:'16e',la:48.86198,lo:2.28767,d:105,cl:[2],ok:1,o:[660,1140],g:'Sciences humaines'},
  {id:'armee',n:"Musée de l'Armée",s:'Armée',a:'7e',la:48.85655,lo:2.31222,d:150,cl:[],ok:0,o:[600,1080],e:15,g:'Histoire'},
  {id:'poste',n:'Musée de La Poste',s:'La Poste',a:'15e',la:48.84151,lo:2.3163,d:75,cl:[2],ok:0,o:[660,1080],g:'Histoire'}
@@ -520,7 +543,7 @@ const STYLES={
 };
 
 /* ---------- maquette 3D ---------- */
-const G={ok:false,sync(){},fitAll(){},fitRoute(){},focus(){},focusLL(){},setPad(){},north(){},tilt(){},intro(){},wide(){},groundLL(){return null;}};
+const G={ok:false,sync(){},fitAll(){},fitRoute(){},focus(){},focusLL(){},setPad(){},north(){},tilt(){},intro(){},wide(){},view(){},groundLL(){return null;}};
 
 function init3D(){
   const T=window.THREE;if(!T)return false;
@@ -1094,7 +1117,7 @@ function init3D(){
     zoomS=H?Math.min(3.4,Math.max(.115,(COARSE?11:12)/(.085*H/(2*TAN*K.d)))):1;
     retarget();setProj();dirty=true;
     $('#b-north').firstElementChild.style.transform='rotate('+K.az+'rad)';
-    $('#b-tilt').textContent=K.ph<.4?'3D':'2D';
+    {const t=K.ph<.4;if(t!==G.top2d){G.top2d=t;$('#b-3d').setAttribute('aria-pressed',String(!t));$('#b-2d').setAttribute('aria-pressed',String(t));}}
   }
   // Hauteur des épingles : à peu près constante à l'écran, proportionnelle à la durée, bornée dans la maquette.
   const hpx=min=>(COARSE?40:46)+(COARSE?92:104)*Math.pow(Math.min(min,480)/420,.6);
@@ -1280,7 +1303,7 @@ function init3D(){
   let lastAmb=0;
 
   /* --- gestes --- */
-  const pts=new Map();let g=null,rc=null;
+  const pts=new Map();let g=null,rc=null,lastTap=null;
   const user=()=>{tw=null;ambUntil=performance.now()+6000;if(!touched){touched=true;clearTimeout(introTimer);if(G.onTouch)G.onTouch();}};
   const xy=e=>({x:e.clientX-rc.left,y:e.clientY-rc.top});
   cv.addEventListener('pointerdown',e=>{
@@ -1312,7 +1335,12 @@ function init3D(){
   });
   const up=e=>{
     if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);pts.delete(e.pointerId);
-    if(pts.size===0){const was=g;g=null;if(was&&!was.moved&&!was.multi&&e.type==='pointerup'&&performance.now()-was.t<700&&G.onTap)G.onTap(p.x,p.y,pick(p.x,p.y));}
+    if(pts.size===0){const was=g;g=null;if(was&&!was.moved&&!was.multi&&e.type==='pointerup'&&performance.now()-was.t<700){
+      const id=pick(p.x,p.y),now=performance.now();
+      // deux appuis rapprochés hors d'une épingle : zoom avant vers ce point
+      if(!id&&lastTap&&now-lastTap.t<330&&Math.hypot(p.x-lastTap.x,p.y-lastTap.y)<30){const a=ground(p.x,p.y);lastTap=null;if(a)go({tx:(K.tx+a.x)/2,tz:(K.tz+a.z)/2,d:K.d*.5},330,easeO);}
+      else{lastTap={t:now,x:p.x,y:p.y};if(G.onTap)G.onTap(p.x,p.y,id);}
+    }}
     else if(pts.size===1){const q=[...pts.values()][0];g={mode:'pan',x0:q.x,y0:q.y,t:0,moved:true,multi:true,a:ground(q.x,q.y),K0:Object.assign({},K)};}
   };
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -1339,6 +1367,7 @@ function init3D(){
   G.setPad=(b,r,t,now)=>{P.b=b;P.r=r;P.t=t;if(now){P.cb=b;P.cr=r;P.ct=t;setProj();}dirty=true;};
   G.north=()=>{user();go({az:0},600);};
   G.tilt=()=>{user();go({ph:K.ph<.4?.95:.12},700);};
+  G.view=top=>{user();go({ph:top?.12:.95},700);};
   G.groundLL=(sx,sy)=>{const p=ground(sx,sy);return p?{la:OLAT-(p.z*1000+CYM)/KYM,lo:OLON+(p.x*1000+CXM)/KXM}:null;};
   G.touch=user;G.dbg={K,P,pins,cam,scene,R,go,get tw(){return tw;},get zoomS(){return zoomS;}};
   // Vue d'attente pendant le chargement, puis l'entrée : les épingles se plantent, la caméra descend sur la journée.
@@ -1388,7 +1417,7 @@ function viewDays(){
   const o=S.opt,real=PLAN.filter(d=>!d.rest);
   const n=real.reduce((a,d)=>a+d.stops.length,0),visit=real.reduce((a,d)=>a+d.visit,0),tv=real.reduce((a,d)=>a+d.tv,0);
   const opts=(a,b,v)=>{let s='';for(let t=a;t<=b;t+=30)s+=`<option value="${t}"${t===v?' selected':''}>${hm(t)}</option>`;return s;};
-  let h=`<p class="lede">${n?`${plur(n,'musée')} en ${plur(real.length,'jour')}. ${Math.round(visit/60)}\u00A0h de visite, ${frn(Math.round(tv/6)/10)}\u00A0h de trajets.`:'Tous les musées sont faits. Beau run.'}</p>
+  let h=`<p class="lede">${n?`${plur(n,'musée')} en ${plur(real.length,'jour')}. ${Math.round(visit/60)}\u00A0h de visite, ${frn(Math.round(tv/6)/10)}\u00A0h de trajets.`:'Tous les musées sont faits. Bravo, c\'est bouclé.'}</p>
   <details class="opts"${S.optsOpen?' open':''}><summary><span>Départ ${esc(dayShort(parseISO(o.date)))}, de ${hm(o.from)} à ${hm(o.to)}, ${o.mode==='walk'?'à pied':'en métro'}</span></summary>
     <div class="grid">
       <label>Premier jour<input id="o-date" type="date" value="${esc(o.date)}"></label>
@@ -1430,7 +1459,7 @@ function viewRun(){
   }
   if(r){
     const k=r.splits.length,cur=r.stops[k];
-    let rows='<li class="head"><span class="nm">Splits</span><span class="r">Plan</span><span class="r">Réel</span><span class="r">Écart</span></li>';
+    let rows='<li class="head"><span class="nm">Étapes</span><span class="r">Plan</span><span class="r">Réel</span><span class="r">Écart</span></li>';
     r.stops.forEach((s,i)=>{
       const act=r.splits[i],plan=s.pd*60000;
       rows+=`<li class="${i===k?'cur':''}"><span class="nm">${esc(BY[s.id].s)}</span><span class="r">${fmtMs(plan)}</span><span class="r">${act!=null?fmtMs(act):'–'}</span><span class="r ${act!=null?(act<=plan?'ahead':'late'):''}">${act!=null?fmtMs(act-plan):''}</span></li>`;
@@ -1440,7 +1469,7 @@ function viewRun(){
       <div class="now"><span class="state">Musée ${k+1} sur ${r.stops.length}</span><b>${esc(BY[cur.id].n)}</b><span class="marge" id="marge"></span></div>
       <button class="big" data-a="split">Musée terminé</button>
       <ul class="splits">${rows}</ul>
-      <div class="hact"><button data-a="undo"${k?'':' disabled'}>Annuler le dernier split</button><button data-a="abort">Arrêter le chrono</button></div></div>`;
+      <div class="hact"><button data-a="undo"${k?'':' disabled'}>Annuler la dernière étape</button><button data-a="abort">Arrêter le chrono</button></div></div>`;
   }
   const d=PLAN[S.day];
   if(!d||d.rest||!d.stops.length)return '<p class="lede">Aucune journée à lancer.</p><p class="note">Tous les musées sont faits, ou aucun n\'est ouvert ce jour-là.</p>';
@@ -1603,6 +1632,7 @@ document.addEventListener('click',e=>{
   const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;
   if(a==='tab'){S.tab=v;S.mon=null;S.pinMode=false;if(!wide()&&snap==='peek')setSnap('half');render();if(v==='list'&&S.sel)G.focus(S.sel);else if(v==='list')G.fitAll();else G.fitRoute();}
   else if(a==='sel')select(id);
+  else if(a==='go')hideIntro();
   else if(a==='mon')selectMon(id);
   else if(a==='peek'){S.sel=S.sel===id?null:id;sync3D();if(S.sel)G.focus(id);else G.fitRoute();}
   else if(a==='back'){S.sel=null;S.mon=null;render();G.fitAll();}
@@ -1632,8 +1662,36 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('opts'))S.optsOpen=e.target.open;},true);
 $('#b-north').onclick=()=>G.north();
-$('#b-tilt').onclick=()=>G.tilt();
+$('#b-3d').onclick=()=>G.view(false);
+$('#b-2d').onclick=()=>G.view(true);
+$('#b-goal').onclick=()=>showIntro();
 $('#b-fit').onclick=()=>{if(G.touch)G.touch();if(activeRoute())G.fitRoute();else G.fitAll();};
+
+/* ---------- écran d'accueil : l'objectif du jeu ---------- */
+let introOpen=false,cityDone=false;
+function play(){G.intro();hintOn=true;toast();setTimeout(()=>{if(hintOn){hintOn=false;toast();}},7000);}
+function showIntro(){
+  const el=$('#intro'),real=PLAN.filter(d=>!d.rest&&d.stops.length),n=S.done.length,left=M.length-n,visit=real.reduce((x,d)=>x+d.visit,0);
+  const tally=!left?`Les ${M.length} musées sont faits.`:n?`${n} sur ${M.length} déjà faits. Il reste ${plur(left,'musée')}, en ${plur(real.length,'jour')}.`:`${plur(real.length,'jour')} au programme, ${Math.round(visit/60)}\u00A0h de visite.`;
+  el.innerHTML=`<div class="card">
+    <div class="plaque"><span class="arr">${M.length} musées gratuits</span><h2 id="intro-t">Speedrun Paris</h2></div>
+    <p class="goal">L'objectif : visiter les ${M.length} musées gratuits de Paris en un minimum de jours.</p>
+    <ol>
+      <li><i>1</i><span><b>Suis le plan.</b> Le site répartit les musées en journées réalistes, avec les trajets, l'attente à l'entrée et le déjeuner.</span></li>
+      <li><i>2</i><span><b>Lance le chrono.</b> Le jour venu, démarre-le au premier musée et valide chaque sortie.</span></li>
+      <li><i>3</i><span><b>Bats le plan.</b> Termine chaque journée en avance sur l'horaire prévu, puis améliore ton record.</span></li>
+    </ol>
+    <p class="tally">${tally}</p>
+    <button class="btn go" data-a="go">${n&&left?'Reprendre':'Commencer'}</button></div>`;
+  el.hidden=false;el.classList.remove('out');introOpen=true;
+  const b=el.querySelector('button');if(b)b.focus({preventScroll:true});
+}
+function hideIntro(){
+  if(!introOpen)return;introOpen=false;
+  const el=$('#intro');el.classList.add('out');setTimeout(()=>{if(!introOpen)el.hidden=true;},REDUCE?0:380);
+  if(cityDone)play();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&introOpen)hideIntro();});
 
 /* ---------- démarrage ---------- */
 function boot3D(){
@@ -1641,7 +1699,7 @@ function boot3D(){
   if(!ok){$('#nogl').hidden=false;$('#ctl').hidden=true;$('#gl').hidden=true;return;}
   G.ok=true;layout(true);sync3D();G.wide();
   const ld=$('#loader');ld.hidden=false;
-  const enter=()=>{ld.hidden=true;G.intro();hintOn=true;toast();setTimeout(()=>{if(hintOn){hintOn=false;toast();}},7000);};
+  const enter=()=>{ld.hidden=true;cityDone=true;if(!introOpen)play();};
   const t1=performance.now();
   G.loadCity(f=>{$('#lbar').style.width=Math.round(f*100)+'%';}).then(()=>{G.dbg.loadMs=Math.round(performance.now()-t1);enter();},()=>{cityFailed=true;enter();});
 }
@@ -1651,12 +1709,14 @@ function start(hot){
   S=Object.assign(S,st,hot||{});
   S.opt=Object.assign({date:todayISO(),from:600,to:1080,mode:'metro',skipDone:true,lunch:true},S.opt||{});
   if(!S.opt.date||S.opt.date<todayISO())S.opt.date=todayISO();
+  {const n=new Date();if(S.opt.date===todayISO()&&n.getHours()*60+n.getMinutes()>S.opt.to-120&&!(S.run&&!S.run.fin)){n.setDate(n.getDate()+1);S.opt.date=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());}}
   S.done=(S.done||[]).filter(id=>BY[id]);S.dur=S.dur||{};S.pb=S.pb||{};S.pinMode=false;
   if(!['days','run','list'].includes(S.tab))S.tab='days';
   if(S.run&&!S.run.fin)S.tab='run';
   if(S.sel&&!BY[S.sel])S.sel=null;
   $('#sub').textContent=M.length+' musées gratuits';
   replan();layout(true);render();
+  if(!(S.run&&!S.run.fin))showIntro();
   if(window.THREE)boot3D();
   else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=boot3D;s.onerror=boot3D;document.head.appendChild(s);}
   const snapshot=()=>({tab:S.tab,sel:S.sel,day:S.day,pin:S.pin,done:S.done,dur:S.dur,pb:S.pb,run:S.run,opt:S.opt,style:S.style});
