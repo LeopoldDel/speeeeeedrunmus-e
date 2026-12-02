@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speedrun Paris</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Martian+Mono:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Une maquette de Paris gravée : papier, encre, hachures ; musées et monuments dessinés en détail, les musées au rouge.
+     L'interface reprend les plaques de rue parisiennes (bleu émail, liseré vert) ; le rouge est réservé aux épingles, le jaune au coureur.
+     Mise en page : la scène 3D occupe tout l'écran, un panneau sobre aligné à gauche glisse par-dessus. Thème unique, assumé. */
+  --ink:#101C30; --ink-2:#4A5870; --paper:#F5F6F8; --rule:#D9DEE6;
+  --plaque:#17408B; --frame:#1F6B4E; --pin:#E23A2E; --runner:#FFC928;
+  /* habillage posé sur la scène : papier et encre, comme la carte gravée */
+  --skyrgb:242,234,214; --on-sky:#2E2218; --on-sky2:#6B5A45; --lm:#2E2218; --lm2:#6B5A45; --halo:#F6EDD8; --labring:transparent; --track:#CDBE98;
+  --f-display:'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif;
+  --f-mono:'Martian Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --panel:min(420px,44vw);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:rgb(var(--skyrgb));color:var(--ink);font:400 16px/1.45 var(--f-display);-webkit-text-size-adjust:100%;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--plaque);outline-offset:2px}
+[hidden]{display:none!important}
+#app{position:relative;height:100%;overflow:hidden}
+
+/* scène */
+#stage{position:absolute;inset:0}
+#gl{width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab}
+#gl.pt{cursor:pointer}
+#labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#nogl{position:absolute;inset:0;display:grid;place-items:start center;padding:120px 24px 0;text-align:center;color:var(--ink-2)}
+#nogl p{max-width:34ch;margin:0}
+.lab{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;height:22px;padding:0 7px;border-radius:4px;background:var(--plaque);color:#fff;font:700 10.5px/1 var(--f-display);font-stretch:88%;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;box-shadow:0 0 0 1.5px var(--frame),0 0 0 2.5px var(--labring),0 3px 8px rgba(16,28,48,.3);visibility:hidden}
+.lab b{display:none;min-width:16px;height:16px;border-radius:8px;background:#fff;color:var(--plaque);font:800 10.5px/16px var(--f-display);letter-spacing:0;text-align:center;margin-left:-4px}
+.lab.num b{display:block}
+.lab.only{padding:0 3px}
+.lab.only span{display:none}
+.lab.only b{margin:0}
+.lab.done{background:var(--frame)}
+.lab.done b{color:var(--frame)}
+.lab.me{background:var(--runner);color:var(--ink);box-shadow:0 0 0 1.5px var(--ink),0 3px 8px rgba(16,28,48,.3)}
+.loader{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);width:min(250px,68%);padding:13px 16px 15px;border-radius:14px;background:rgba(255,255,255,.94);box-shadow:0 6px 24px rgba(16,28,48,.18);font-weight:700;font-size:15px}
+.loader i{display:block;height:6px;margin-top:10px;border-radius:3px;background:#E5E9EF;overflow:hidden}
+.loader u{display:block;height:100%;width:0;background:var(--plaque);transition:width .25s}
+.lm.town{font-weight:500;font-size:10.5px;color:var(--lm2)}
+.lm.mon{pointer-events:auto;cursor:pointer;font-weight:700;font-style:italic;padding:6px 4px;margin:-6px -4px}
+.lm{position:absolute;left:0;top:0;font:600 11px/1 var(--f-display);color:var(--lm);white-space:nowrap;text-shadow:0 0 3px var(--halo),0 0 3px var(--halo),0 0 6px var(--halo);visibility:hidden}
+
+/* en-tête posé sur le ciel */
+.top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 34px;pointer-events:none;background:linear-gradient(rgba(var(--skyrgb),.97) 0,rgba(var(--skyrgb),.86) 52%,rgba(var(--skyrgb),0));color:var(--on-sky)}
+.brand h1{margin:0;font:800 27px/1 var(--f-display);font-stretch:80%;letter-spacing:-.005em}
+.brand p{margin:5px 0 0;font-size:13.5px;line-height:1.2;color:var(--on-sky2);font-weight:500}
+.brand .credit{margin-top:2px;font-size:10.5px}
+.prog{display:flex;align-items:center;gap:8px;font:600 12.5px/1 var(--f-mono);padding-top:3px}
+.prog svg{width:30px;height:30px;transform:rotate(-90deg)}
+.prog circle{fill:none;stroke-width:4}
+.prog .bg{stroke:var(--track)}
+.prog .fg{stroke:var(--frame);stroke-linecap:round;transition:stroke-dashoffset .4s}
+
+.ctl{position:absolute;right:12px;top:calc(70px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px}
+.ctl button{width:42px;height:42px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 10px rgba(16,28,48,.2);display:grid;place-items:center;font:800 12.5px/1 var(--f-display);color:var(--ink)}
+.ctl svg{width:22px;height:22px}
+.toast{position:absolute;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(72%,340px);padding:9px 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:13.5px;line-height:1.3;text-align:center;pointer-events:none}
+
+/* panneau */
+.sheet{position:absolute;left:0;right:0;bottom:0;height:50%;display:flex;flex-direction:column;background:var(--paper);border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(16,28,48,.22);transition:height .36s cubic-bezier(.2,.85,.25,1)}
+.sheet.drag{transition:none}
+.grab{flex:none;height:24px;border:0;background:none;display:grid;place-items:center;touch-action:none;cursor:ns-resize}
+.grab i{width:40px;height:4px;border-radius:2px;background:#B5BFCC}
+.tabs{flex:none;display:flex;gap:24px;padding:0 20px;border-bottom:1px solid var(--rule)}
+.tabs button{position:relative;border:0;background:none;padding:6px 0 10px;font:700 16.5px/1.2 var(--f-display);color:var(--ink-2);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--plaque)}
+.tabs button.live::after{content:"";position:absolute;right:-11px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--pin)}
+.tb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 20px calc(28px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+@media (min-width:900px){
+  .sheet{left:auto;top:0;width:var(--panel);height:auto!important;border-radius:0;box-shadow:-12px 0 40px rgba(16,28,48,.16)}
+  .grab{display:none}
+  .tabs{padding-top:16px}
+  .top{right:var(--panel);padding-left:24px}
+  .ctl{right:calc(var(--panel) + 16px)}
+  .toast,.loader{left:calc((100% - var(--panel))/2)}
+  .loader{top:45%}
+  .brand h1{font-size:32px}
+}
+
+/* contenu */
+.lede{margin:0 0 12px;font-size:17.5px;line-height:1.3;font-weight:600}
+.note{margin:0 0 12px;color:var(--ink-2);font-size:14.5px}
+.mono{font-family:var(--f-mono);font-size:.86em;font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--ink);background:none;font:700 15px/1.2 var(--f-display);color:var(--ink);text-decoration:none}
+.btn.go{background:var(--plaque);border-color:var(--plaque);color:#fff}
+.btn.ok{background:var(--frame);border-color:var(--frame);color:#fff}
+.btn.quiet{border-color:#B5BFCC}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;padding:3px;border-radius:12px;background:#E5E9EF}
+.seg button{border:0;border-radius:9px;background:none;padding:8px 6px;font:600 14px/1.2 var(--f-display);color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,28,48,.18)}
+
+.opts{margin:0 0 6px;border:1px solid var(--rule);border-radius:12px;background:#fff}
+.opts summary{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 14px;font-size:14.5px;font-weight:500;cursor:pointer;list-style:none}
+.opts summary::-webkit-details-marker{display:none}
+.opts summary::after{content:"Modifier";flex:none;color:var(--plaque);font-weight:700}
+.opts[open] summary::after{content:"Fermer"}
+.opts .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:2px 14px 14px}
+.opts label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.opts input[type="date"],.opts select{height:42px;min-width:0;width:100%;border:1px solid var(--rule);border-radius:10px;background:var(--paper);padding:0 8px;font-size:15px;color:var(--ink)}
+.opts .wide{grid-column:1/-1}
+.opts label.chk{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;color:var(--ink)}
+.opts label.chk input{width:18px;height:18px;accent-color:var(--plaque)}
+
+.days{list-style:none;margin:0;padding:0}
+.day{border-bottom:1px solid var(--rule)}
+.dh{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:12px 0;border:0;background:none;text-align:left}
+.dn{display:grid;place-items:center;width:34px;height:34px;border-radius:5px;background:#E5E9EF;color:var(--ink-2);font:800 18px/1 var(--f-display)}
+.day.on .dn{background:var(--plaque);color:#fff;box-shadow:0 0 0 2.5px var(--frame)}
+.dt b{display:block;font-weight:700;font-size:16.5px;line-height:1.25}
+.dt span{display:block;color:var(--ink-2);font-size:14px;line-height:1.3}
+.day.off{padding:11px 0 11px 46px;color:var(--ink-2);font-size:14px}
+.stops{list-style:none;margin:0 0 6px;padding:0 0 0 10px}
+.stop,.leg{position:relative}
+.stop::before,.leg::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:4px;background:var(--plaque)}
+.stop:first-child::before{top:50%}
+.stop:last-child::before{bottom:50%}
+.stop i{position:absolute;left:0;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--pin);box-shadow:0 0 0 2px var(--paper)}
+.stop.isdone i{background:var(--frame)}
+.stop button{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:baseline;width:100%;min-height:40px;padding:8px 0 8px 28px;border:0;background:none;text-align:left}
+.stop time{font:500 12.5px/1 var(--f-mono)}
+.stop .sd{font-size:14px;color:var(--ink-2);white-space:nowrap}
+.stop .sn{font-weight:600;line-height:1.25}
+.leg{padding:0 0 0 84px;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.day .actions{padding:6px 0 16px 38px}
+
+.hud{background:var(--ink);color:#fff;border-radius:18px;padding:18px}
+.hud .state{display:block;font-size:14px;font-weight:600;color:#A9B6C9}
+.clock{margin:6px 0 12px;font:600 44px/1.05 var(--f-mono);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.clock small{font-size:22px;color:#A9B6C9}
+.now{padding:12px 0 14px;border-top:1px solid #2A3852}
+.now b{display:block;margin:2px 0 4px;font:800 26px/1.05 var(--f-display);font-stretch:80%;text-wrap:balance}
+.marge{font:500 12.5px/1.3 var(--f-mono)}
+.ahead{color:#5BD39A}
+.late{color:#FF8A80}
+.big{width:100%;min-height:60px;border:0;border-radius:14px;background:var(--runner);color:var(--ink);font:800 20px/1 var(--f-display)}
+.big:active{transform:translateY(1px)}
+.splits{list-style:none;margin:14px 0 0;padding:0;font:400 12px/1.3 var(--f-mono)}
+.splits li{display:grid;grid-template-columns:minmax(0,1fr) 58px 58px 62px;gap:6px;align-items:baseline;padding:7px 0;border-top:1px solid #2A3852;color:#C6D0DE}
+.splits li.cur{color:#fff}
+.splits li.head{border-top:0;color:#8D9BB0}
+.splits .nm{font:500 14.5px/1.25 var(--f-display)}
+.splits li.head .nm{font:inherit}
+.splits .r{text-align:right}
+.hact{display:flex;gap:8px;margin-top:14px}
+.hact button{flex:1;min-height:42px;border-radius:12px;border:1px solid #33425E;background:none;color:#fff;font:600 14px/1.2 var(--f-display)}
+.final{margin:6px 0 10px;font:600 40px/1 var(--f-mono);letter-spacing:-.05em}
+.record{display:inline-block;margin-bottom:10px;padding:4px 10px;border-radius:6px;background:var(--runner);color:var(--ink);font-weight:800;font-size:13.5px}
+.hud p{margin:0 0 14px;color:#C6D0DE;font-size:15px}
+
+.back{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0;border:0;background:none;font-weight:700;font-size:14.5px;color:var(--plaque)}
+.back svg{width:16px;height:16px}
+.plaque{position:relative;margin:28px 0 14px;padding:16px 14px 14px;background:var(--plaque);color:#fff;border:4px solid var(--frame);border-radius:5px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 6px 18px rgba(16,28,48,.2);text-align:center}
+.plaque h2{margin:0;font:800 clamp(22px,6.6vw,30px)/1.04 var(--f-display);font-stretch:78%;letter-spacing:.03em;text-transform:uppercase;text-wrap:balance}
+.plaque .arr{position:absolute;left:50%;top:-25px;transform:translateX(-50%);padding:6px 16px 3px;background:var(--plaque);border:4px solid var(--frame);border-bottom:0;border-radius:44px 44px 0 0/30px 30px 0 0;font:700 12px/1 var(--f-display);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.facts{margin:0 0 14px;font-size:15.5px}
+.facts .warn,.info .warn{color:#8A5A00;font-weight:600}
+.see{margin:2px 0 16px;padding:0 0 0 20px;font-size:15.5px}
+.see li{margin:4px 0}
+.info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;margin:0 0 16px;font-size:15px}
+.info dt{color:var(--ink-2);font-weight:600}
+.info dd{margin:0}
+.timeset{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:8px 8px 8px 14px;border:1px solid var(--rule);border-radius:12px;background:#fff;font-size:14.5px;font-weight:500}
+.stepper{display:inline-flex;align-items:center}
+.stepper button{width:40px;height:40px;border:0;border-radius:10px;background:#E5E9EF;font:700 20px/1 var(--f-display)}
+.stepper output{min-width:76px;text-align:center;font-weight:700;font-size:15px}
+h3{margin:22px 0 2px;font:700 17px/1.2 var(--f-display)}
+.near{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:baseline;width:100%;padding:11px 0;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left}
+.near b{font-weight:600;line-height:1.25}
+.near span{font-size:14px;color:var(--ink-2);white-space:nowrap}
+.find{display:grid;gap:10px;margin-bottom:10px}
+.find input{height:44px;width:100%;border:1px solid var(--rule);border-radius:12px;background:#fff;padding:0 14px;font-size:16px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;border-bottom:1px solid var(--rule)}
+.cb{width:28px;height:28px;border-radius:50%;border:2px solid #97A3B4;background:#fff;display:grid;place-items:center;padding:0}
+.cb[aria-pressed="true"]{background:var(--frame);border-color:var(--frame)}
+.cb[aria-pressed="true"]::after{content:"";width:10px;height:5px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.rm{display:grid;gap:1px;min-width:0;padding:10px 0;border:0;background:none;text-align:left}
+.rm b{font-weight:600;line-height:1.25}
+.rm span{font-size:13.5px;line-height:1.3;color:var(--ink-2)}
+.foot{margin:16px 0 0;color:var(--ink-2);font-size:13px;max-width:60ch}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="gl" aria-label="Maquette 3D de Paris et de sa proche banlieue, avec les musées gratuits" role="img"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div class="loader" id="loader" hidden>Construction de Paris<i><u id="lbar"></u></i></div>
+    <div id="nogl" hidden><p>La maquette 3D ne peut pas s'afficher sur cet appareil. Les journées, le chrono et la liste des musées fonctionnent quand même.</p></div>
+  </div>
+  <header class="top">
+    <div class="brand"><h1>Speedrun Paris</h1><p id="sub">37 musées gratuits</p><p class="credit">Carte : © OpenStreetMap, IGN</p></div>
+    <div class="prog" aria-live="polite"><svg viewBox="0 0 30 30" aria-hidden="true"><circle class="bg" cx="15" cy="15" r="12"/><circle class="fg" id="ring" cx="15" cy="15" r="12" stroke-dasharray="75.4" stroke-dashoffset="75.4"/></svg><span id="pn">0/37</span></div>
+  </header>
+  <div class="ctl" id="ctl">
+    <button id="b-north" aria-label="Remettre le nord en haut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4.2 9H7.8z" fill="#E23A2E"/><path d="M12 21l-4.2-9h8.4z" fill="#B5BFCC"/></svg></button>
+    <button id="b-tilt" aria-label="Passer de la vue inclinée à la vue de dessus">2D</button>
+    <button id="b-fit" aria-label="Recadrer la vue"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <section class="sheet" id="sheet">
+    <button class="grab" id="grab" aria-label="Agrandir ou réduire le panneau"><i></i></button>
+    <div class="tabs" role="tablist" aria-label="Vues">
+      <button role="tab" id="t-days" data-a="tab" data-v="days">Journées</button>
+      <button role="tab" id="t-run" data-a="tab" data-v="run">Chrono</button>
+      <button role="tab" id="t-list" data-a="tab" data-v="list">Musées</button>
+    </div>
+    <div class="tb" id="tb" role="tabpanel"></div>
+  </section>
+</div>
+
+<script>
+/* ============ LOGIQUE (sans DOM) ============ */
+const KMLAT=111.2, KMLON=73.3;
+// d = durée de visite conseillée, en minutes. cl = jours de fermeture (0 = dimanche). ok = 0 si les jours ou horaires restent à vérifier.
+// o = heures d'ouverture habituelles, en minutes depuis minuit. e = minutes pour entrer (contrôle, vestiaire), calculées si absentes.
+const M=[
+ {id:'louvre',n:'Musée du Louvre',s:'Louvre',a:'1er',la:48.86102,lo:2.33585,d:420,cl:[2],ok:1,solo:1,o:[540,1080],e:25,g:'Beaux-arts'},
+ {id:'orsay',n:"Musée d'Orsay",s:'Orsay',a:'7e',la:48.85993,lo:2.32654,d:180,cl:[1],ok:1,o:[570,1080],e:20,g:'Beaux-arts'},
+ {id:'orangerie',n:"Musée de l'Orangerie",s:'Orangerie',a:'1er',la:48.86377,lo:2.32266,d:75,cl:[2],ok:1,o:[540,1080],e:15,g:'Beaux-arts'},
+ {id:'rodin',n:'Musée Rodin',s:'Rodin',a:'7e',la:48.85531,lo:2.31586,d:105,cl:[1],ok:1,o:[600,1110],g:'Beaux-arts'},
+ {id:'picasso',n:'Musée Picasso',s:'Picasso',a:'3e',la:48.85985,lo:2.36235,d:105,cl:[1],ok:1,o:[600,1080],g:'Beaux-arts'},
+ {id:'branly',n:'Musée du quai Branly',s:'Quai Branly',a:'7e',la:48.86076,lo:2.29761,d:135,cl:[1],ok:1,o:[630,1140],g:'Civilisations'},
+ {id:'cluny',n:'Musée de Cluny',s:'Cluny',a:'5e',la:48.85059,lo:2.34377,d:90,cl:[1],ok:1,o:[570,1095],g:'Histoire'},
+ {id:'guimet',n:'Musée Guimet',s:'Guimet',a:'16e',la:48.86542,lo:2.29358,d:120,cl:[2],ok:1,o:[600,1080],g:'Civilisations'},
+ {id:'artsmetiers',n:'Musée des Arts et Métiers',s:'Arts et Métiers',a:'3e',la:48.86682,lo:2.35535,d:120,cl:[1],ok:1,o:[600,1080],g:'Sciences'},
+ {id:'ima',n:'Institut du monde arabe',s:'IMA',a:'5e',la:48.84892,lo:2.35715,d:75,cl:[1],ok:1,o:[600,1080],g:'Civilisations'},
+ {id:'immigration',n:"Cité nationale de l'histoire de l'immigration",s:'Immigration',a:'12e',la:48.83527,lo:2.40939,d:90,cl:[1],ok:1,o:[600,1050],g:'Histoire'},
+ {id:'marine',n:'Musée national de la Marine',s:'Marine',a:'16e',la:48.86111,lo:2.28684,d:105,cl:[2],ok:1,o:[660,1140],g:'Histoire'},
+ {id:'musique',n:'Musée de la musique',s:'Musée musique',a:'19e',la:48.8898,lo:2.39394,d:90,cl:[1],ok:0,o:[720,1080],g:'Musique'},
+ {id:'mahj',n:"Musée d'Art et d'Histoire du Judaïsme",s:'MAHJ',a:'3e',la:48.86125,lo:2.35554,d:90,cl:[1],ok:1,o:[660,1080],g:'Histoire'},
+ {id:'plans',n:'Musée des Plans-Reliefs',s:'Plans-Reliefs',a:'7e',la:48.85595,lo:2.31336,d:45,cl:[],ok:0,o:[600,1080],g:'Histoire'},
+ {id:'cite',n:"Cité de l'architecture et du patrimoine",s:'Cité archi.',a:'16e',la:48.86297,lo:2.28949,d:105,cl:[2],ok:1,o:[660,1140],g:'Architecture'},
+ {id:'artsdeco',n:'Musée des Arts décoratifs',s:'Arts décoratifs',a:'1er',la:48.86325,lo:2.33315,d:120,cl:[1],ok:1,o:[660,1080],g:'Arts décoratifs'},
+ {id:'delacroix',n:'Musée Delacroix',s:'Delacroix',a:'6e',la:48.85458,lo:2.33548,d:45,cl:[2],ok:1,o:[570,1050],g:"Maison d'artiste"},
+ {id:'moreau',n:'Musée Gustave Moreau',s:'G. Moreau',a:'9e',la:48.87803,lo:2.33452,d:60,cl:[2],ok:1,o:[600,1080],g:"Maison d'artiste"},
+ {id:'henner',n:'Musée Henner',s:'Henner',a:'17e',la:48.8828,lo:2.3066,d:45,cl:[2],ok:0,o:[660,1080],g:'Beaux-arts'},
+ {id:'carnavalet',n:'Musée Carnavalet',s:'Carnavalet',a:'3e',la:48.85734,lo:2.3625,d:150,cl:[1],ok:1,o:[600,1080],g:'Histoire de Paris'},
+ {id:'petitpalais',n:'Petit Palais',s:'Petit Palais',a:'8e',la:48.86604,lo:2.31535,d:105,cl:[1],ok:1,o:[600,1080],g:'Beaux-arts'},
+ {id:'mam',n:"Musée d'Art moderne de Paris",s:'Art moderne',a:'16e',la:48.86433,lo:2.29785,d:90,cl:[1],ok:1,o:[600,1080],g:'Beaux-arts'},
+ {id:'cernuschi',n:'Musée Cernuschi',s:'Cernuschi',a:'8e',la:48.87947,lo:2.31257,d:60,cl:[1],ok:1,o:[600,1080],g:"Arts de l'Asie"},
+ {id:'cognacq',n:'Musée Cognacq-Jay',s:'Cognacq-Jay',a:'3e',la:48.85812,lo:2.36182,d:50,cl:[1],ok:1,o:[600,1080],g:'Arts décoratifs'},
+ {id:'vieromantique',n:'Musée de la Vie romantique',s:'Vie romantique',a:'9e',la:48.8812,lo:2.33332,d:45,cl:[1],ok:1,o:[600,1080],g:"Maison d'artiste"},
+ {id:'hugo',n:'Maison de Victor Hugo',s:'Victor Hugo',a:'4e',la:48.85467,lo:2.36681,d:50,cl:[1],ok:1,o:[600,1080],g:"Maison d'écrivain"},
+ {id:'balzac',n:'Maison de Balzac',s:'Balzac',a:'16e',la:48.85526,lo:2.28095,d:30,cl:[1],ok:1,o:[600,1080],g:"Maison d'écrivain"},
+ {id:'bourdelle',n:'Musée Bourdelle',s:'Bourdelle',a:'15e',la:48.84325,lo:2.31865,d:60,cl:[1],ok:1,o:[600,1080],g:'Sculpture'},
+ {id:'zadkine',n:'Musée Zadkine',s:'Zadkine',a:'6e',la:48.8433,lo:2.3336,d:35,cl:[1],ok:1,o:[600,1080],g:'Sculpture'},
+ {id:'liberation',n:'Musée de la Libération de Paris',s:'Libération',a:'14e',la:48.83409,lo:2.33171,d:75,cl:[1],ok:1,o:[600,1080],g:'Mémoire'},
+ {id:'legion',n:"Musée de la Légion d'honneur",s:"Légion d'honneur",a:'7e',la:48.86049,lo:2.32478,d:60,cl:[1,2],ok:1,o:[780,1080],g:'Histoire'},
+ {id:'curie',n:'Musée Curie',s:'Curie',a:'5e',la:48.84424,lo:2.34479,d:35,cl:[0,1,2],ok:1,o:[780,1020],g:'Sciences'},
+ {id:'fragonard',n:'Musée du Parfum Fragonard',s:'Fragonard',a:'9e',la:48.8712,lo:2.3295,d:35,cl:[],ok:0,o:[540,1080],g:'Parfum'},
+ {id:'shoah',n:'Mémorial de la Shoah',s:'Mémorial Shoah',a:'4e',la:48.85463,lo:2.35604,d:90,cl:[6],ok:1,o:[600,1080],e:15,g:'Mémoire'},
+ {id:'prefecture',n:'Musée de la Préfecture de police',s:'Préf. de police',a:'5e',la:48.84941,lo:2.34828,d:45,cl:[0,1,6],ok:1,o:[570,1020],note:'Réservation obligatoire. Ouvert aussi certains samedis.',g:'Histoire'},
+ {id:'bible',n:'Musée Bible et Terre Sainte',s:'Bible et Terre Sainte',a:'6e',la:48.84838,lo:2.32969,d:30,cl:[0,1,2,3,4,5],ok:0,o:[900,1080],note:'Réouverture annoncée pour 2026, horaires à confirmer.',g:'Archéologie'},
+ {id:'homme',n:"Musée de l'Homme",s:'Homme',a:'16e',la:48.86198,lo:2.28767,d:105,cl:[2],ok:1,o:[660,1140],g:'Sciences humaines'},
+ {id:'armee',n:"Musée de l'Armée",s:'Armée',a:'7e',la:48.85655,lo:2.31222,d:150,cl:[],ok:0,o:[600,1080],e:15,g:'Histoire'},
+ {id:'poste',n:'Musée de La Poste',s:'La Poste',a:'15e',la:48.84151,lo:2.3163,d:75,cl:[2],ok:0,o:[660,1080],g:'Histoire'}
+];
+const BY=Object.fromEntries(M.map(m=>[m.id,m]));
+// Fiches : adresse, métro, ce que c'est, ce qu'il faut y voir. Adresses recoupées avec le guide de la Ville de Paris quand le musée y figure.
+const FX={
+louvre:["Rue de Rivoli, entrée par la pyramide","Palais Royal - Musée du Louvre (1, 7)","L'ancien palais des rois de France, devenu le plus grand musée du monde : antiquités, sculptures et peintures jusqu'au milieu du XIXe siècle.",["La Joconde et Les Noces de Cana","La Victoire de Samothrace et la Vénus de Milo","Les appartements Napoléon III","Le Louvre médiéval, sous la cour Carrée"]],
+orsay:["Esplanade Valéry-Giscard-d'Estaing (1, rue de la Légion-d'Honneur)","Solférino (12), Musée d'Orsay (RER C)","Une gare de 1900 transformée en musée de l'art de 1848 à 1914, avec la plus riche collection impressionniste au monde.",["Le Déjeuner sur l'herbe et Olympia, de Manet","Les Van Gogh, dont La Nuit étoilée sur le Rhône","Le Bal du moulin de la Galette, de Renoir","La grande horloge, avec vue sur la Seine"]],
+orangerie:["Jardin des Tuileries, côté place de la Concorde","Concorde (1, 8, 12)","Monet a conçu lui-même les deux salles ovales où sont installés ses Nymphéas. Au sous-sol, la collection Walter-Guillaume.",["Les huit panneaux des Nymphéas","Les Cézanne et les Renoir","Le Douanier Rousseau, Modigliani, Soutine"]],
+rodin:["77, rue de Varenne","Varenne (13), Invalides (8, 13, RER C)","L'hôtel Biron, où Rodin a travaillé à la fin de sa vie, et son grand jardin de sculptures.",["Le Penseur et La Porte de l'Enfer, dans le jardin","Le Baiser","Les œuvres de Camille Claudel"]],
+picasso:["5, rue de Thorigny","Saint-Paul (1), Chemin Vert (8), Saint-Sébastien - Froissart (8)","Dans l'hôtel Salé, au cœur du Marais, la plus grande collection publique d'œuvres de Picasso : peintures, sculptures, dessins et archives.",["L'Autoportrait de 1901","La Chèvre et les autres sculptures","L'escalier d'honneur de l'hôtel Salé"]],
+branly:["37, quai Branly","Alma - Marceau (9), Pont de l'Alma (RER C)","Arts et civilisations d'Afrique, d'Asie, d'Océanie et des Amériques, dans un bâtiment de Jean Nouvel posé sur pilotis au milieu d'un jardin.",["Le plateau des collections, un seul grand espace sans cloisons","Le mur végétal de Patrick Blanc","Le jardin, en accès libre"]],
+cluny:["28, rue Du Sommerard","Cluny - La Sorbonne (10), Saint-Michel (4, RER B et C)","Le musée national du Moyen Âge, installé dans des thermes gallo-romains et un hôtel du XVe siècle.",["La tenture de La Dame à la licorne","Le frigidarium des thermes antiques","Les têtes des rois de Juda, venues de Notre-Dame"]],
+guimet:["6, place d'Iéna","Iéna (9)","Le musée national des arts asiatiques : de l'Afghanistan au Japon, l'une des plus grandes collections d'art asiatique hors d'Asie.",["La sculpture khmère d'Angkor","Les bouddhas du Gandhara","La bibliothèque en rotonde"]],
+artsmetiers:["60, rue Réaumur","Arts et Métiers (3, 11), Réaumur - Sébastopol (3, 4)","Le musée des inventions, dans l'ancien prieuré Saint-Martin-des-Champs : instruments scientifiques, machines et véhicules du XVIe siècle à nos jours.",["Le pendule de Foucault","L'Avion n° 3 de Clément Ader, dans l'escalier","Les automobiles et les avions suspendus dans l'église","Le laboratoire de Lavoisier"]],
+ima:["1, rue des Fossés-Saint-Bernard","Jussieu (7, 10), Cardinal Lemoine (10)","Un musée sur le monde arabe et un bâtiment de Jean Nouvel, dont la façade sud est faite de moucharabiehs à diaphragmes.",["La façade aux moucharabiehs","La terrasse du 9e étage, avec vue sur Notre-Dame","Les astrolabes"]],
+immigration:["293, avenue Daumesnil","Porte Dorée (8, T3a)","L'histoire de l'immigration en France, racontée dans le palais de la Porte Dorée, chef-d'œuvre Art déco de 1931.",["Le bas-relief de la façade, sculpté par Alfred Janniot","Le forum et ses fresques","La galerie des dons, objets confiés par des familles"]],
+marine:["17, place du Trocadéro","Trocadéro (6, 9)","Dans l'aile Passy du palais de Chaillot, rouvert en 2023 après six ans de travaux : maquettes de navires, peintures et instruments de navigation.",["Les grandes maquettes d'arsenal","Les Vues des ports de France, de Joseph Vernet","Les décors sculptés de La Réale, galère de Louis XIV"]],
+homme:["17, place du Trocadéro","Trocadéro (6, 9)","Le musée de l'évolution humaine, dans le pavillon de tête de l'aile Passy du palais de Chaillot, à côté du musée de la Marine.",["La Galerie de l'Homme","L'homme de Cro-Magnon et la Vénus de Lespugue","Le mur des bustes","La vue sur la tour Eiffel"]],
+musique:["221, avenue Jean-Jaurès","Porte de Pantin (5, T3b)","À la Philharmonie de Paris, près de mille instruments du XVIe siècle à nos jours, à écouter au casque pendant la visite.",["Des violons de Stradivari","Un piano de Chopin","Des guitares de Django Reinhardt et de Georges Brassens"]],
+mahj:["71, rue du Temple","Rambuteau (11), Hôtel de Ville (1, 11)","L'histoire et les cultures des communautés juives d'Europe et de Méditerranée, dans l'hôtel de Saint-Aignan.",["Les œuvres de Chagall, Modigliani et Soutine","Les archives de l'affaire Dreyfus","La cour de l'hôtel de Saint-Aignan"]],
+plans:["Hôtel des Invalides, 129, rue de Grenelle","La Tour-Maubourg (8), Varenne (13), Invalides (8, 13, RER C)","Sous les combles des Invalides, les maquettes géantes des villes fortifiées, construites à partir de Louis XIV pour préparer les sièges.",["Les maquettes des places fortes, au 1/600","Le Mont-Saint-Michel"]],
+armee:["Hôtel des Invalides, 129, rue de Grenelle","La Tour-Maubourg (8), Varenne (13), Invalides (8, 13, RER C)","Dans l'hôtel des Invalides, l'histoire militaire de la France : armures, uniformes, artillerie et les deux guerres mondiales.",["Le tombeau de Napoléon, sous le Dôme","Les armures royales","L'Historial Charles de Gaulle"]],
+cite:["1, place du Trocadéro","Trocadéro (6, 9)","Dans l'aile Paris du palais de Chaillot, l'architecture française du Moyen Âge à aujourd'hui, en moulages et en maquettes grandeur nature.",["La galerie des moulages et ses portails de cathédrales","L'appartement de la Cité radieuse de Le Corbusier, reconstitué","Les copies de peintures murales"]],
+artsdeco:["107, rue de Rivoli","Palais Royal - Musée du Louvre (1, 7), Tuileries (1), Pyramides (7, 14)","Dans l'aile de Marsan du palais du Louvre : le mobilier, les objets et la mode, du Moyen Âge au design contemporain.",["L'appartement de Jeanne Lanvin","Les salles Art nouveau et Art déco","La galerie des bijoux"]],
+delacroix:["6, rue de Furstemberg","Saint-Germain-des-Prés (4), Mabillon (10)","Le dernier appartement et l'atelier d'Eugène Delacroix, au fond d'une cour, avec un petit jardin.",["L'atelier sur le jardin","La Madeleine au désert","Les souvenirs du voyage au Maroc"]],
+moreau:["14, rue Catherine-de-La-Rochefoucauld","Trinité - d'Estienne d'Orves (12), Saint-Georges (12)","La maison-atelier du peintre symboliste Gustave Moreau, qu'il a lui-même transformée en musée.",["L'escalier en spirale entre les deux ateliers","Jupiter et Sémélé","Les Licornes"]],
+henner:["43, avenue de Villiers","Malesherbes (3), Monceau (2), Wagram (3)","Un hôtel particulier de la plaine Monceau consacré au peintre Jean-Jacques Henner, rare maison d'artiste de la fin du XIXe siècle encore intacte.",["Le jardin d'hiver","L'atelier","L'Alsace. Elle attend"]],
+carnavalet:["23, rue Madame-de-Sévigné","Saint-Paul (1), Chemin Vert (8)","L'histoire de Paris, de la préhistoire à nos jours, dans deux hôtels particuliers du Marais.",["Les enseignes des anciennes boutiques","La chambre de Marcel Proust","La bijouterie Fouquet, décor de Mucha","Les salles de la Révolution"]],
+petitpalais:["Avenue Winston-Churchill","Champs-Élysées - Clemenceau (1, 13)","Le musée des Beaux-Arts de la Ville de Paris, construit pour l'Exposition universelle de 1900 : de l'Antiquité au début du XXe siècle.",["Le jardin intérieur et son péristyle","Les Courbet, dont Le Sommeil","Les décors peints des galeries"]],
+mam:["11, avenue du Président-Wilson","Iéna (9), Alma - Marceau (9)","L'art des XXe et XXIe siècles, dans l'aile est du palais de Tokyo.",["La Fée Électricité, de Raoul Dufy","La Danse, de Matisse","Les salles Delaunay"]],
+cernuschi:["7, avenue Vélasquez","Villiers (2, 3), Monceau (2)","Les arts de l'Asie, surtout de la Chine ancienne, dans l'hôtel particulier du collectionneur Henri Cernuschi, au bord du parc Monceau.",["Le grand Bouddha de Meguro","Les bronzes archaïques chinois","La Tigresse"]],
+cognacq:["8, rue Elzévir","Saint-Paul (1), Chemin Vert (8)","Le XVIIIe siècle vu par Ernest Cognacq, fondateur de la Samaritaine : peintures, meubles et objets précieux dans l'hôtel Donon.",["Les Boucher et les Fragonard","Les Canaletto","Les boiseries"]],
+vieromantique:["16, rue Chaptal","Saint-Georges (12), Pigalle (2, 12), Blanche (2)","La maison du peintre Ary Scheffer, où se retrouvaient George Sand, Chopin et Delacroix.",["Les bijoux et les souvenirs de George Sand","Le moulage de la main de Chopin","Le jardin et son salon de thé"]],
+hugo:["6, place des Vosges","Bastille (1, 5, 8), Saint-Paul (1), Chemin Vert (8)","L'appartement où Victor Hugo a vécu de 1832 à 1848, au deuxième étage de l'hôtel de Rohan-Guéménée.",["Le salon chinois, dessiné par Hugo pour Juliette Drouet","La chambre où il est mort, reconstituée","Ses dessins"]],
+balzac:["47, rue Raynouard","Passy (6), La Muette (9)","La seule des maisons parisiennes de Balzac encore debout : il y a corrigé La Comédie humaine de 1840 à 1847.",["Son cabinet de travail, avec sa table et son fauteuil","Sa cafetière","Le jardin, avec vue sur la tour Eiffel"]],
+bourdelle:["18, rue Antoine-Bourdelle","Montparnasse - Bienvenüe (4, 6, 12, 13), Falguière (12)","Les ateliers, les jardins et les sculptures monumentales d'Antoine Bourdelle, élève de Rodin et maître de Giacometti.",["Héraklès archer","Le grand hall des plâtres","L'atelier resté en l'état"]],
+zadkine:["100 bis, rue d'Assas","Vavin (4), Notre-Dame-des-Champs (12), Port-Royal (RER B)","La maison et l'atelier du sculpteur Ossip Zadkine, cachés au fond d'une allée près du jardin du Luxembourg.",["Le jardin de sculptures","L'atelier","Les bois sculptés"]],
+liberation:["4, avenue du Colonel-Henri-Rol-Tanguy","Denfert-Rochereau (4, 6, RER B)","La Libération de Paris à travers deux destins, Jean Moulin et le général Leclerc, au-dessus du poste de commandement souterrain de Rol-Tanguy.",["L'abri souterrain, vingt mètres sous terre","Les objets de Jean Moulin","Les films d'août 1944"]],
+legion:["2, rue de la Légion-d'Honneur","Solférino (12), Musée d'Orsay (RER C)","Dans l'hôtel de Salm, en face du musée d'Orsay : l'histoire des décorations françaises et étrangères, des ordres de chevalerie à aujourd'hui.",["Les colliers de la Légion d'honneur","Les décorations de Napoléon","Les ordres étrangers"]],
+curie:["1, rue Pierre-et-Marie-Curie","Place Monge (7), Cardinal Lemoine (10), Luxembourg (RER B)","Le laboratoire où Marie Curie a travaillé de 1914 à 1934, à l'Institut du radium.",["Son bureau et son laboratoire de chimie","Les instruments de mesure de la radioactivité","Le jardin"]],
+fragonard:["3-5, square de l'Opéra-Louis-Jouvet","Opéra (3, 7, 8), Havre - Caumartin (3, 9), Auber (RER A)","L'histoire du parfum, de l'Antiquité à nos jours, racontée par la maison Fragonard. La visite est guidée.",["Les flacons anciens","L'orgue à parfums","Les alambics"]],
+shoah:["17, rue Geoffroy-l'Asnier","Saint-Paul (1), Pont Marie (7), Hôtel de Ville (1, 11)","Musée, centre de documentation et lieu de mémoire sur l'histoire des Juifs de France pendant la Seconde Guerre mondiale.",["Le Mur des Noms : 76 000 déportés juifs de France","La crypte","Le Mur des Justes"]],
+prefecture:["4, rue de la Montagne-Sainte-Geneviève","Maubert - Mutualité (10)","Au troisième étage de l'hôtel de police du 5e arrondissement : l'histoire de la police parisienne, du XVIIe siècle à nos jours.",["Les grandes affaires criminelles","Les uniformes et les armes","Les registres d'écrou"]],
+bible:["Institut catholique de Paris, 21, rue d'Assas","Rennes (12), Saint-Placide (4), Saint-Sulpice (4)","Un petit musée d'archéologie de la Terre sainte, de la préhistoire à l'époque byzantine.",["Les céramiques de Palestine","Une jarre de Qumrân","Les lampes à huile"]],
+poste:["34, boulevard de Vaugirard","Montparnasse - Bienvenüe (4, 6, 12, 13), Pasteur (6, 12)","L'histoire de la Poste et du timbre, des messagers à cheval aux facteurs d'aujourd'hui, dans un musée rouvert en 2019 après une rénovation complète.",["Les timbres de France","Les malles-poste et les véhicules","Le courrier par ballon du siège de 1870"]]
+};
+M.forEach(m=>{const f=FX[m.id];if(f){m.ad=f[0];m.me=f[1];m.tx=f[2];m.av=f[3];}});
+// Monuments dessinés sur la carte : année, hauteur du libellé (m), repère, quelques lignes.
+const MONS=[
+{id:'eiffel',n:'Tour Eiffel',y:'1889',h:330,la:48.85837,lo:2.29448,tx:"Construite par Gustave Eiffel pour l'Exposition universelle de 1889. Elle devait être démontée au bout de vingt ans. 330 mètres avec ses antennes."},
+{id:'arc',n:'Arc de Triomphe',y:'1836',h:52,la:48.87378,lo:2.29504,tx:"Commandé par Napoléon en 1806, après Austerlitz, et achevé trente ans plus tard. La tombe du Soldat inconnu est sous l'arche depuis 1921. 50 mètres de haut."},
+{id:'notredame',n:'Notre-Dame',y:'1163-1345',h:98,la:48.85297,lo:2.34991,tx:"La cathédrale gothique de l'île de la Cité. Ravagée par l'incendie d'avril 2019, elle a rouvert en décembre 2024 avec sa flèche reconstruite à l'identique."},
+{id:'sacre',n:'Sacré-Cœur',y:'1875-1914',h:86,la:48.88677,lo:2.34302,tx:"Basilique de style romano-byzantin au sommet de la butte Montmartre. Sa pierre blanchit avec la pluie."},
+{id:'pantheon',n:'Panthéon',y:'1790',h:86,la:48.8462,lo:2.3461,tx:"Une église voulue par Louis XV et dessinée par Soufflot, devenue le temple des grands hommes. Voltaire, Rousseau, Hugo, Zola et Marie Curie y reposent."},
+{id:'dome',n:'Dôme des Invalides',y:'1706',h:110,la:48.85503,lo:2.31254,tx:"La chapelle royale de Jules Hardouin-Mansart, haute de 107 mètres, au dôme couvert de feuilles d'or. Le tombeau de Napoléon est dessous depuis 1861."},
+{id:'opera',n:'Opéra Garnier',y:'1875',h:60,la:48.87202,lo:2.33172,tx:"Le chef-d'œuvre de Charles Garnier, commandé par Napoléon III. Le plafond de la salle a été repeint par Chagall en 1964."},
+{id:'madeleine',n:'La Madeleine',y:'1842',h:40,la:48.87003,lo:2.32447,tx:"Une église en forme de temple grec, entourée de 52 colonnes corinthiennes. Napoléon la voulait à la gloire de la Grande Armée."},
+{id:'grandpalais',n:'Grand Palais',y:'1900',h:50,la:48.86616,lo:2.31238,tx:"Construit pour l'Exposition universelle de 1900. Sa nef est couverte de la plus grande verrière d'Europe. Rouvert en entier en 2025 après quatre ans de travaux."},
+{id:'institut',n:'Institut de France',y:'1688',h:48,la:48.85737,lo:2.33694,tx:"Le collège des Quatre-Nations, fondé par Mazarin. Sous sa coupole siègent l'Académie française et les quatre autres académies."},
+{id:'hoteldeville',n:'Hôtel de Ville',y:'1882',h:58,la:48.85644,lo:2.35256,tx:"La mairie de Paris, reconstruite dans le style néo-Renaissance après l'incendie de la Commune, en 1871."},
+{id:'pompidou',n:'Centre Pompidou',y:'1977',h:46,la:48.86053,lo:2.35244,tx:"Dessiné par Renzo Piano et Richard Rogers, avec ses tuyaux et son escalator à l'extérieur. Fermé pour travaux depuis 2025, réouverture annoncée pour 2030."},
+{id:'sulpice',n:'Saint-Sulpice',y:'1646-1870',h:76,la:48.85099,lo:2.33485,tx:"La deuxième plus grande église de Paris, aux deux tours dissemblables. Delacroix y a peint la chapelle des Saints-Anges."},
+{id:'stjacques',n:'Tour Saint-Jacques',y:'1523',h:60,la:48.858,lo:2.34892,tx:"Le clocher gothique flamboyant de l'église Saint-Jacques-de-la-Boucherie, détruite à la Révolution."},
+{id:'bourse',n:'Bourse de commerce',y:'1889',h:40,la:48.86282,lo:2.34283,tx:"L'ancienne halle au blé et sa coupole, réaménagée par Tadao Ando. Elle abrite depuis 2021 la collection Pinault."},
+{id:'montparnasse',n:'Tour Montparnasse',y:'1973',h:214,la:48.84211,lo:2.32198,tx:"210 mètres et 59 étages : longtemps le plus haut immeuble de France."},
+{id:'arche',n:'Grande Arche',y:'1989',h:114,la:48.89256,lo:2.23587,tx:"Un cube évidé de 110 mètres, dans l'axe du Louvre et de l'Arc de Triomphe, dessiné par Johan Otto von Spreckelsen."},
+{id:'obelisque',n:'Obélisque',y:'XIIIe siècle av. J.-C.',h:26,la:48.86563,lo:2.32113,tx:"Venu du temple de Louxor, offert par l'Égypte et dressé place de la Concorde en 1836. 23 mètres, plus de 200 tonnes."},
+{id:'vendome',n:'Colonne Vendôme',y:'1810',h:47,la:48.86746,lo:2.32944,tx:"Élevée pour célébrer Austerlitz, habillée du bronze de canons pris à l'ennemi. Abattue pendant la Commune, relevée en 1875."},
+{id:'juillet',n:'Colonne de Juillet',y:'1840',h:52,la:48.85318,lo:2.36914,tx:"Place de la Bastille, en mémoire des Trois Glorieuses de 1830. Le Génie de la Liberté, doré, la couronne."}
+];
+const MBY=Object.fromEntries(MONS.map(m=>[m.id,m]));
+const DAYN=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+
+function dist(a,b){return Math.hypot((a.lo-b.lo)*KMLON,(a.la-b.la)*KMLAT);}
+// Trajet de porte à porte. À pied : 4,5 km/h avec 35 % de détours. En métro : 14 min fixes (aller à la station, attendre, ressortir) puis 2,6 min par km.
+function travel(a,b,mode){
+  const d=dist(a,b)*1.35, walk=d/4.5*60+1;
+  return Math.max(3,Math.round(mode==='walk'?walk:Math.min(walk,14+d*2.6)));
+}
+const entry=m=>m.e||(m.d>=150?20:m.d>=90?12:m.d>=50?8:5);
+const LUNCH=45;
+// Déroule une journée : trajet, pause déjeuner vers midi, temps pour entrer, visite. Renvoie null si un musée ne tient pas dans ses horaires.
+function simulate(order,o,dur){
+  let t=o.from,prev=null,tv=0,lunched=!o.lunch;const stops=[];
+  for(let i=0;i<order.length;i++){
+    const m=BY[order[i]],op=m.o||[600,1080],en=entry(m),du=dur(m.id);
+    const tr=prev?travel(prev,m,o.mode):0;
+    let lunch=0;
+    if(prev&&!lunched&&(t>=735||(t>=690&&t+tr+en+du>840))){lunch=LUNCH;lunched=true;}
+    const arr=Math.max(t+lunch+tr,op[0]);
+    if(!prev&&arr>=750)lunched=true;
+    const dep=arr+en+du;
+    if(i>0&&dep>Math.min(o.to,op[1]))return null;
+    stops.push({id:m.id,arr,dep,tr,en,lunch});
+    tv+=tr;t=dep;prev=m;
+  }
+  return {stops,tv,end:t};
+}
+function improve(route,o,dur){
+  let best=simulate(route,o,dur),again=true;
+  while(again){
+    again=false;
+    for(let i=0;i<route.length-1;i++)for(let j=i+1;j<route.length;j++){
+      const r=route.slice(0,i).concat(route.slice(i,j+1).reverse(),route.slice(j+1));
+      const s=simulate(r,o,dur);
+      if(s&&s.tv<best.tv-0.5){route=r;best=s;again=true;}
+    }
+  }
+  return route;
+}
+function insertMore(route,avail,o,dur){
+  for(;;){
+    let b=null;
+    for(const c of avail){
+      if(route.includes(c)||BY[c].solo)continue;
+      for(let p=0;p<=route.length;p++){
+        const r=route.slice(0,p).concat(c,route.slice(p));
+        const s=simulate(r,o,dur);
+        if(s&&(!b||s.tv<b.tv))b={r,tv:s.tv};
+      }
+    }
+    if(!b)return route;
+    route=b.r;
+  }
+}
+function bestDay(avail,o,dur){
+  let best=null;
+  for(const s of avail){
+    let route=[s];
+    if(!BY[s].solo){
+      for(;;){
+        let b=null;
+        for(const c of avail){
+          if(route.includes(c)||BY[c].solo)continue;
+          if(!simulate(route.concat(c),o,dur))continue;
+          const sc=travel(BY[route[route.length-1]],BY[c],o.mode);
+          if(!b||sc<b.sc)b={c,sc};
+        }
+        if(!b)break;
+        route.push(b.c);
+      }
+      route=improve(route,o,dur);
+      route=insertMore(route,avail,o,dur);
+      route=improve(route,o,dur);
+    }
+    const sim=simulate(route,o,dur);
+    const visit=route.reduce((x,id)=>x+dur(id),0);
+    const score=visit+8*route.length-0.5*sim.tv;
+    if(!best||score>best.score)best={route,sim,score,visit};
+  }
+  return best;
+}
+function parseISO(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');const n=new Date();return m?new Date(+m[1],+m[2]-1,+m[3]):new Date(n.getFullYear(),n.getMonth(),n.getDate());}
+function planDays(ids,o,durOv){
+  const dur=id=>(durOv&&durOv[id])||BY[id].d;
+  let rem=ids.slice();const out=[];const d0=parseISO(o.date);
+  for(let i=0;rem.length&&i<90;i++){
+    const date=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+i);
+    const wd=date.getDay();
+    const avail=rem.filter(id=>!BY[id].cl.includes(wd));
+    if(!avail.length){out.push({date,wd,stops:[],rest:true,tv:0,visit:0});continue;}
+    const r=bestDay(avail,o,dur);
+    out.push({date,wd,stops:r.sim.stops,tv:r.sim.tv,end:r.sim.end,visit:r.visit,rest:false});
+    rem=rem.filter(id=>!r.route.includes(id));
+  }
+  compactDays(out,o,dur);
+  while(out.length&&(out[out.length-1].rest||!out[out.length-1].stops.length))out.pop();
+  return out;
+}
+// Vide les dernières journées : essaie de loger leurs musées dans les jours précédents qui ont de la marge.
+function compactDays(out,o,dur){
+  const fill=(d,sim)=>{d.stops=sim.stops;d.tv=sim.tv;d.end=sim.end;d.visit=sim.stops.reduce((x,s)=>x+(s.dep-s.arr-s.en),0);};
+  for(let j=out.length-1;j>0;j--){
+    const dj=out[j];
+    if(dj.rest||!dj.stops.length)continue;
+    for(const s of dj.stops.slice()){
+      if(BY[s.id].solo)continue;
+      for(let i=0;i<j;i++){
+        const di=out[i];
+        if(di.rest||!di.stops.length||BY[di.stops[0].id].solo||BY[s.id].cl.includes(di.wd))continue;
+        const route=di.stops.map(x=>x.id);
+        let b=null;
+        for(let p=0;p<=route.length;p++){
+          const sim=simulate(route.slice(0,p).concat(s.id,route.slice(p)),o,dur);
+          if(sim&&(!b||sim.tv<b.tv))b=sim;
+        }
+        if(b){
+          fill(di,b);
+          const left=dj.stops.map(x=>x.id).filter(x=>x!==s.id);
+          if(left.length){const ls=simulate(left,o,dur);if(ls)fill(dj,ls);}
+          else{dj.stops=[];dj.rest=true;dj.tv=0;dj.visit=0;}
+          break;
+        }
+      }
+    }
+  }
+}
+function nearest(from,exclude,n,mode){
+  return M.filter(m=>m.id!==exclude).map(m=>({m,km:dist(from,m)*1.3,min:travel(from,m,mode)})).sort((a,b)=>a.km-b.km).slice(0,n);
+}
+const pad=n=>String(n).padStart(2,'0');
+const hm=min=>pad(Math.floor(min/60))+':'+pad(min%60);
+const dh=min=>min>=60?Math.floor(min/60)+'\u00A0h'+(min%60?'\u00A0'+pad(min%60):''):min+'\u00A0min';
+function fmtMs(ms,tenth){
+  const neg=ms<0;ms=Math.abs(ms);
+  const t=Math.floor(ms/100)%10,s=Math.floor(ms/1000)%60,m=Math.floor(ms/60000)%60,h=Math.floor(ms/3600000);
+  return (neg?'−':'')+(h?h+':'+pad(m):m)+':'+pad(s)+(tenth?'.'+t:'');
+}
+/* ============ fin LOGIQUE ============ */
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============ INTERFACE ============ */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='run-des-musees-v1';
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COARSE=matchMedia('(pointer: coarse)').matches;
+const wide=()=>matchMedia('(min-width: 900px)').matches;
+// Repère de la maquette : 1 unité = 1 km, x vers l'est, z vers le sud, y vers le haut. Même projection que les données de paris.json.
+const OLON=2.365,OLAT=48.878,KXM=Math.PI/180*6378137*Math.cos(OLAT*Math.PI/180),KYM=Math.PI/180*6378137,CXM=-1320,CYM=2110;
+const wx=lo=>((lo-OLON)*KXM-CXM)/1000, wz=la=>(-(la-OLAT)*KYM-CYM)/1000;
+// Hauteur d'une épingle selon la durée de visite.
+const pinH=min=>0.34+1.5*Math.pow(Math.min(min,480)/420,0.6);
+
+let S={tab:'days',sel:null,mon:null,pin:null,pinMode:false,day:0,q:'',flt:'all',optsOpen:false,done:[],dur:{},pb:{},run:null,style:null,
+  opt:{date:todayISO(),from:600,to:1080,mode:'metro',skipDone:true,lunch:true}};
+let PLAN=[];
+const durOf=id=>S.dur[id]||BY[id].d;
+function loadStore(){try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({done:S.done,dur:S.dur,pb:S.pb,run:S.run,opt:S.opt,style:S.style}));}catch(e){}}
+
+/* ---------- styles de la carte ---------- */
+// Le style Gravure règle toute la maquette : lumière, ciel, sols, toits, façades, traits à l'encre, banlieue.
+const STYLE0='gravure';
+const STYLES={
+  gravure:{n:'Gravure',t:'Encre et papier, comme un plan ancien. Les musées au rouge.',sw:['#EFE4C8','#3B2C20','#C8372D'],
+    sky:['#F2EAD6','#E3D7BA'],hemi:['#FFF8E8','#EDE0C4',.84],sun:['#FFF4DC',.32],dir:[-.55,.62,-.35],shadow:true,
+    ground:'#F2E9D4',parks:['#D9D8AE','#E0DBBB','#D2D3A4'],water:['#BFCDC0',.9,0],bridge:'#F5EDDA',
+    roads:['#DDD0AE','#F8F1E0','#F8F1E0','#F6EFDD','#F6EFDD','#CFC2A0'],limit:['#6B5A45',.55],
+    trees:['#8C8C5A','#7F8252','#999663'],
+    sb:['#EDE2C6','#EDE2C6','#EADFC3','#E8DDC0'],sr:[['#E0D0A8','#DBCBA2','#E4D5AF']],
+    pal:{d:{w:'#F2E9D4',r:['#EBE0C6','#E7DBBF','#EEE4CC']}},tint:[.97,.05],wb:.9,
+    fac:2,facA:'#3B2C20',edge:['#3B2C20',.6],
+    mus:{wall:'#F8F0DC',lift:0},pin:['#C8372D','#3F6B4A','#B9AC8E','#3B2C20'],route:'#3B2C20',ring:'#3B2C20',
+    iron:'#5A4634',drum:'#EFE4C8',domes:['#D9C08A','#CFC3A3','#F8F0DC'],pyr:'#DCE0CC',
+    sub:{bg:'#EBDFC2',lot:['#E5DBB4','#EFE4C8','#DAD6A6'],roofs:['#E6D8B4','#E2D3AD','#E9DCBA','#E4D6B1','#E7D9B6','#E1D2AB','#EADDBC'],shade:null,ink:'rgba(59,44,32,.5)',tree:['#A3A06C','#8F8F5E']},
+    ui:{sky:'242,234,214',on:'#2E2218',on2:'#6B5A45',lm:'#2E2218',lm2:'#6B5A45',halo:'#F6EDD8',ring:'transparent',track:'#CDBE98'}}
+};
+
+/* ---------- maquette 3D ---------- */
+const G={ok:false,sync(){},fitAll(){},fitRoute(){},focus(){},focusLL(){},setPad(){},north(){},tilt(){},intro(){},wide(){},groundLL(){return null;}};
+
+function init3D(){
+  const T=window.THREE;if(!T)return false;
+  const stage=$('#stage'),cv=$('#gl'),box=$('#labels');
+  let R;
+  try{R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});}catch(e){return false;}
+  const C=h=>new T.Color(h).convertSRGBToLinear();
+  let ST=STYLES[S.style]||STYLES[STYLE0],MW=null,FK=1;
+  const RED=new T.Color(),GREEN=new T.Color(),MUTE=new T.Color(),WHITE=new T.Color(1,1,1);
+  const LITE=COARSE,EX=1.2;   // EX : légère exagération verticale
+  let pr=Math.min(window.devicePixelRatio||1,2),slow=0,lastT=0,cityReady=false;
+  R.setPixelRatio(pr);
+  R.outputEncoding=T.sRGBEncoding;
+  R.shadowMap.enabled=true;R.shadowMap.type=LITE?T.PCFShadowMap:T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
+  const scene=new T.Scene();scene.background=new T.Color();scene.fog=new T.Fog(0xffffff,40,140);
+  const cam=new T.PerspectiveCamera(36,1,.3,600);
+  const hemi=new T.HemisphereLight(0xffffff,0xffffff,1);scene.add(hemi);
+  const sun=new T.DirectionalLight(0xffffff,1),SUN=new T.Vector3(.62,.68,.39).normalize();sun.castShadow=true;
+  const SM=!LITE&&R.capabilities.maxTextureSize>=4096?4096:2048;
+  sun.shadow.mapSize.set(SM,SM);sun.shadow.bias=-.00025;sun.shadow.radius=1.3;scene.add(sun,sun.target);
+  // L'ombre suit la vue : nette de près, plus large de loin.
+  const sh={x:1e9,z:0,r:1,t:0};
+  const shadowWant=()=>{const half=K.d*TAN*Math.max(1,W/H),r=Math.min(12.5,Math.max(.7,half*1.7+K.d*Math.sin(K.ph)*.35)),f=K.d*Math.sin(K.ph)*.18;return {x:K.tx-Math.sin(K.az)*f,z:K.tz-Math.cos(K.az)*f,r};};
+  function fitShadow(force){
+    if(!sun.castShadow)return false;
+    const w=shadowWant();
+    if(!force&&Math.hypot(w.x-sh.x,w.z-sh.z)<.3*sh.r&&w.r/sh.r<1.3&&w.r/sh.r>.62)return false;
+    sh.x=w.x;sh.z=w.z;sh.r=w.r;
+    sun.target.position.set(w.x,0,w.z);sun.position.set(w.x,0,w.z).addScaledVector(SUN,45);sun.target.updateMatrixWorld();sun.updateMatrixWorld();
+    const sc=sun.shadow.camera,tx=2*w.r/SM;sc.left=-w.r;sc.right=w.r;sc.top=w.r;sc.bottom=-w.r;sc.near=44.5-w.r*1.5;sc.far=45.5+w.r*1.5;sc.updateProjectionMatrix();
+    // Profondeur resserrée sur la ville : le biais vaut environ un texel, sinon les immeubles ne portent pas d'ombre.
+    sun.shadow.bias=-tx*1.1/(3*w.r+1);sun.shadow.normalBias=tx*1.5;R.shadowMap.needsUpdate=true;return true;
+  }
+  // ciel : dégradé de l'horizon au zénith, recoloré à chaque style
+  const skyG=new T.SphereGeometry(1,32,16);skyG.setAttribute('color',new T.BufferAttribute(new Float32Array(skyG.attributes.position.count*3),3));
+  const sky=new T.Mesh(skyG,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false}));sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
+  const lam=()=>new T.MeshLambertMaterial({color:0xffffff});
+  const landM=lam(),land=new T.Mesh(new T.CircleGeometry(300,48).rotateX(-Math.PI/2),landM);land.position.y=-.006;land.receiveShadow=true;scene.add(land);
+  // Réglages lus par le shader des façades.
+  const U={uMode:{value:0},uA:{value:new T.Color()},uB:{value:new T.Color()},uG:{value:new T.Color()},uSun:{value:SUN}};
+
+  /* --- épingles --- */
+  const stemG=new T.CylinderGeometry(.012,.012,1,8).translate(0,.5,0),headG=new T.SphereGeometry(.085,28,18);
+  const stemM=new T.MeshStandardMaterial({color:0xffffff,roughness:.4,metalness:.4});
+  const pins={},rank=M.slice().sort((a,b)=>a.lo-b.lo).map(m=>m.id);
+  M.forEach(m=>{
+    const g=new T.Group();g.position.set(wx(m.lo),0,wz(m.la));
+    const stem=new T.Mesh(stemG,stemM);g.add(stem);
+    const hmat=new T.MeshStandardMaterial({color:C(ST.pin[0]),roughness:.3,metalness:.05});hmat.emissive=hmat.color;hmat.emissiveIntensity=0;
+    const head=new T.Mesh(headG,hmat);g.add(head);
+    scene.add(g);
+    const el=document.createElement('div');el.className='lab';el.innerHTML='<b></b><span>'+esc(m.s)+'</span>';box.appendChild(el);
+    pins[m.id]={id:m.id,min:m.d,g,stem,head,hmat,rmat:null,wmat:null,x:g.position.x,z:g.position.z,y0:0,h:pinH(m.d),th:pinH(m.d),k:-1,hs:1,ths:1,tcol:RED,delay:350+rank.indexOf(m.id)*34,
+      lab:{el,b:el.firstChild,sp:el.lastChild,w:60,vis:false,only:false}};
+  });
+  const LMK=[],TOWNS=[];
+  const mkText=(cls,txt)=>{const el=document.createElement('div');el.className=cls;el.textContent=txt;box.appendChild(el);return {el,w:70,vis:false,only:false};};
+  const meEl=document.createElement('div');meEl.className='lab me';meEl.innerHTML='<b></b><span>Toi</span>';box.appendChild(meEl);
+  const meLab={el:meEl,w:20,vis:false,only:false};
+  function measure(){for(const id in pins){const L=pins[id].lab;L.w=L.sp.offsetWidth||L.w;}LMK.concat(TOWNS).forEach(l=>{l.lab.w=l.lab.el.offsetWidth||l.lab.w;});meLab.w=meEl.lastChild.offsetWidth||20;dirty=true;}
+
+  /* --- fil du parcours, coureur, repères au sol --- */
+  const segG=new T.CylinderGeometry(.017,.017,1,10).translate(0,.5,0),segM=new T.MeshStandardMaterial({color:0xffffff,roughness:.45,metalness:.1});
+  const thread=new T.Group();scene.add(thread);let segs=[],sig='';
+  const bead=new T.Mesh(new T.SphereGeometry(.04,16,12),new T.MeshBasicMaterial({color:C('#FFC928')}));bead.visible=false;scene.add(bead);
+  const ringG=new T.RingGeometry(.15,.185,48).rotateX(-Math.PI/2);
+  const selRing=new T.Mesh(ringG,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}));selRing.visible=false;scene.add(selRing);
+  const tgtRing=new T.Mesh(ringG,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false}));tgtRing.visible=false;scene.add(tgtRing);
+  const me=new T.Group();
+  {const c=new T.Mesh(new T.ConeGeometry(.055,.24,20).rotateX(Math.PI).translate(0,.12,0),stemM);me.add(c);
+   const s=new T.Mesh(new T.SphereGeometry(.075,24,16),new T.MeshStandardMaterial({color:C('#FFC928'),roughness:.35}));s.position.y=.3;me.add(s);}
+  me.visible=false;scene.add(me);
+
+  /* --- le style : tout ce qui ne dépend pas des données de la ville --- */
+  const CITY={};
+  const rgb=hex=>{const c=C(hex);return [c.r*255,c.g*255,c.b*255];};
+  const hash=i=>{const s=Math.sin(i*12.9898+4.1)*43758.5453;return s-Math.floor(s);};
+  function applyEnv(){
+    const s=ST,hor=C(s.sky[0]),zen=C(s.sky[1]),c=new T.Color();
+    scene.background.copy(hor);scene.fog.color.copy(hor);FK=s.fk||1;
+    hemi.color.copy(C(s.hemi[0]));hemi.groundColor.copy(C(s.hemi[1]));hemi.intensity=s.hemi[2];
+    sun.color.copy(C(s.sun[0]));sun.intensity=s.sun[1];SUN.set(s.dir[0],s.dir[1],s.dir[2]).normalize();sun.castShadow=!!s.shadow;
+    const p=skyG.attributes.position,col=skyG.attributes.color;
+    for(let i=0;i<p.count;i++){c.copy(hor).lerp(zen,Math.pow(Math.max(0,p.getY(i)),.6));col.setXYZ(i,c.r,c.g,c.b);}col.needsUpdate=true;
+    RED.copy(C(s.pin[0]));GREEN.copy(C(s.pin[1]));MUTE.copy(C(s.pin[2]));stemM.color.copy(C(s.pin[3]));
+    for(const id in pins)pins[id].hmat.emissiveIntensity=s.pinE||0;
+    segM.color.copy(C(s.route));tgtRing.material.color.copy(C(s.route));selRing.material.color.copy(C(s.ring));
+    MW=s.mus.wall?C(s.mus.wall):null;
+    U.uMode.value=s.fac||0;U.uA.value.copy(C(s.facA||'#000000'));U.uB.value.copy(C(s.facB||'#000000'));U.uG.value.copy(C(s.facG||'#000000'));
+    PALC={};for(const k in s.pal)PALC[k]={w:rgb(s.pal[k].w),r:s.pal[k].r.map(rgb)};
+    if(!CITY.subTx)landM.color.copy(C(s.sub.bg));
+    sh.x=1e9;
+  }
+  // La banlieue reçoit une texture de quartiers dessinée ici : îlots de pavillons avec jardins, barres, entrepôts, rues.
+  function paintSub(){
+    const q=ST.sub,x=CITY.subX;let sd=7;const rd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+    x.fillStyle=q.bg;x.fillRect(0,0,1024,1024);x.lineWidth=1;if(q.ink)x.strokeStyle=q.ink;
+    const B=64,bx2=(px,py,w,l,c)=>{x.fillStyle=c;x.fillRect(px,py,w,l);if(q.shade){x.fillStyle=q.shade;x.fillRect(px+w,py+2,2,l);}if(q.ink)x.strokeRect(Math.round(px)+.5,Math.round(py)+.5,Math.round(w),Math.round(l));};
+    for(let by=0;by<16;by++)for(let bx=0;bx<16;bx++){
+      const X=bx*B+4,Y=by*B+4,Sz=B-8,t=rd();
+      x.fillStyle=t<.62?q.lot[0]:t<.9?q.lot[1]:q.lot[2];x.fillRect(X,Y,Sz,Sz);
+      if(q.ink)x.strokeRect(X+.5,Y+.5,Sz-1,Sz-1);
+      if(t<.62){for(let k=0;k<11;k++){const w=7+rd()*4,l=7+rd()*5,px=X+2+rd()*(Sz-14),py=Y+2+rd()*(Sz-14);bx2(px,py,w,l,q.roofs[(rd()*5)|0]);}}
+      else if(t<.82){for(let k=0;k<3;k++){const c=q.roofs[3+((rd()*4)|0)];if(rd()<.5)bx2(X+4,Y+5+k*18,Sz-8,10,c);else bx2(X+5+k*18,Y+4,10,Sz-8,c);}}
+      else if(t<.9){bx2(X+3,Y+3,Sz-6,(Sz-6)*(.5+rd()*.5),q.roofs[5+((rd()*2)|0)]);}
+      else{for(let k=0;k<9;k++){x.fillStyle=q.tree[rd()<.5?0:1];x.beginPath();x.arc(X+6+rd()*(Sz-12),Y+6+rd()*(Sz-12),4+rd()*4,0,7);x.fill();}}
+    }
+    if(q.dots){for(let k=0;k<2400;k++){const gx=((rd()*16)|0)*B,gy=((rd()*16)|0)*B,al=rd()*B,hz=rd()<.5;x.fillStyle=q.dots[(rd()*q.dots.length)|0];x.fillRect(hz?gx+al:gx+1,hz?gy+1:gy+al,2,2);}}
+    if(q.grid){x.strokeStyle=q.grid;for(let k=0;k<4;k++){x.beginPath();x.moveTo(k*256+.5,0);x.lineTo(k*256+.5,1024);x.moveTo(0,k*256+.5);x.lineTo(1024,k*256+.5);x.stroke();}}
+    CITY.subTx.needsUpdate=true;
+  }
+  // Recolore la ville selon le style courant, sans rien reconstruire. Chaque partie se peint aussi seule, dès qu'elle est construite.
+  let PALC=null;
+  function paintBase(){
+    const s=ST,f=CITY.f;
+    paintSub();landM.color.setRGB(1,1,1);
+    f.paris.material.color.copy(C(s.ground));f.bridge.material.color.copy(C(s.bridge));
+    f.parks.forEach((m,i)=>m.material.color.copy(C(s.parks[i])));
+    f.water.material.color.copy(C(s.water[0]));f.water.material.roughness=s.water[1];f.water.material.metalness=s.water[2];
+  }
+  function paintRoads(){
+    const COL=ST.roads.map(rgb),col=CITY.road.col.array,cls=CITY.road.cls;
+    for(let v=0;v<cls.length;v++){const cc=COL[cls[v]],o=v*6;col[o]=col[o+3]=cc[0];col[o+1]=col[o+4]=cc[1];col[o+2]=col[o+5]=cc[2];}CITY.road.col.needsUpdate=true;
+    CITY.road.mat.color.setScalar(ST.roadGain||1);CITY.limit.material.color.copy(C(ST.limit[0]));CITY.limit.material.opacity=ST.limit[1];
+  }
+  function paintTrees(){const t=CITY.tree,cs=ST.trees.map(C);for(let i=0;i<t.n;i++)t.m.setColorAt(i,cs[(hash(i*t.step+.3)*cs.length)|0]);t.m.instanceColor.needsUpdate=true;}
+  function paintSuburb(){
+    const b=CITY.sub,BC=ST.sb.map(C),RC=ST.sr.map(a=>a.map(C));
+    for(let i=0;i<b.n;i++){const t=b.A[i*5+4];b.body.setColorAt(i,BC[t]||BC[0]);b.roof.setColorAt(i,(RC[t]||RC[0])[i%3]);}
+    b.body.instanceColor.needsUpdate=true;b.roof.instanceColor.needsUpdate=true;
+  }
+  function paintTile(t){
+    const s=ST,P=PALC,Hh=CITY.Hh,Cc=CITY.Cc,wb=s.wb,low=s.low||1,t0=s.tint[0],t1=s.tint[1],col=t.col.array,rec=t.rec;
+    for(let q=0;q<rec.length;q+=3){
+      const i=rec[q],v=rec[q+1],n=rec[q+2],pl=P[Cc[i]]||P.d,tint=t0+t1*hash(i),rf=pl.r[i%pl.r.length],lw=Hh[i]<10?low:1;
+      const r0=Math.min(255,rf[0]*tint*lw),r1=Math.min(255,rf[1]*tint*lw),r2=Math.min(255,rf[2]*tint*lw),w0=Math.min(255,pl.w[0]*tint),w1=Math.min(255,pl.w[1]*tint),w2=Math.min(255,pl.w[2]*tint);
+      const b0=Math.min(255,w0*wb),b1=Math.min(255,w1*wb),b2=Math.min(255,w2*wb);
+      for(let j=0;j<n;j++){let o=(v+j)*3;col[o]=r0;col[o+1]=r1;col[o+2]=r2;o=(v+n+j)*3;col[o]=w0;col[o+1]=w1;col[o+2]=w2;o=(v+2*n+j)*3;col[o]=b0;col[o+1]=b1;col[o+2]=b2;}
+    }
+    t.col.needsUpdate=true;
+  }
+  function paintEdges(){const eg=!!ST.edge;CITY.edgeM.color.copy(C(eg?ST.edge[0]:'#000000'));CITY.edgeM.opacity=eg?ST.edge[1]*Math.min(1,Math.pow(7/K.d,1.2)):0;CITY.edges.forEach(m=>{m.visible=eg;});}
+  function paintCity(){paintBase();paintRoads();paintTrees();paintSuburb();CITY.tiles.forEach(paintTile);paintEdges();}
+  applyEnv();
+
+  /* --- la ville, construite à partir de paris.json (OpenStreetMap, IGN, Ville de Paris) --- */
+  async function loadCity(onProg){
+    const res=await fetch('paris.json');if(!res.ok)throw new Error('paris.json '+res.status);
+    const arr=await res.json(),meta=arr[0],bin=atob(arr[1]),nb=bin.length,u8=new Uint8Array(nb);
+    for(let i=0;i<nb;i++)u8[i]=bin.charCodeAt(i);
+    const sec=k=>{const d=meta.dir[k];return d[2]==='u8'?new Uint8Array(u8.buffer,d[0],d[1]):new Uint16Array(u8.buffer,d[0],d[1]);};
+    const QK=meta.q/1000,OX=(meta.x0-CXM)/1000,OZ=(meta.y0-CYM)/1000,mx=m=>(m-CXM)/1000,mz=m=>(m-CYM)/1000,KM=1/1000;
+    const pause=()=>new Promise(r=>setTimeout(r,0));
+    onProg(.06);await pause();
+    // Façades dessinées dans le shader, selon le style : fenêtres allumées la nuit, hachures à l'encre, étage en zinc. Elles s'effacent de loin.
+    const FH=(.0031*EX).toFixed(6),HK=(255*EX/1000).toFixed(6);
+    const facade=(mat,det)=>{mat.onBeforeCompile=s=>{
+      Object.assign(s.uniforms,U);s.uniforms.uDet={value:det||0};
+      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;\nattribute vec2 hk;\nvarying vec2 vHk;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.0)).xyz;\nvHk=hk;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;\nvarying vec2 vHk;\nuniform float uMode;\nuniform vec3 uA;\nuniform vec3 uB;\nuniform vec3 uG;\nuniform vec3 uSun;\nuniform float uDet;').replace('#include <color_fragment>',`#include <color_fragment>
+      { vec3 fn=normalize(cross(dFdx(vWp),dFdy(vWp)));
+        if(abs(fn.y)<.5){
+          vec2 tt=normalize(vec2(-fn.z,fn.x));
+          float a=dot(vWp.xz,tt),u=a/.0027,v=vWp.y/${FH},fu=fract(u),fv=fract(v);
+          float lod=1.-smoothstep(.3,.8,max(fwidth(u),fwidth(v)));
+          float win=step(.3,fu)*step(fu,.7)*step(.26,fv)*step(fv,.8);
+          if(uMode>2.5){
+            float top=step(vHk.x*${HK}-${FH}*1.08,vWp.y)*vHk.y;
+            diffuseColor.rgb=mix(diffuseColor.rgb,uA,top*.94);
+            diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.52,.6,.74),win*lod*.8*(1.-top));
+          }else if(uMode>1.5){
+            float sd=smoothstep(.3,-.1,dot(fn,uSun)),dk=step(.75,sd);
+            float q1=(a+vWp.y)/.0021,q2=(a-vWp.y)/.0021,w=fwidth(q1)+.0001;
+            float l1=1.-smoothstep(.17-w,.17+w,abs(fract(q1)-.5));
+            float l2=1.-smoothstep(.17-w,.17+w,abs(fract(q2)-.5));
+            float k=mix(max(l1,l2*dk),.34+.2*dk,smoothstep(.25,.6,w));
+            diffuseColor.rgb=mix(diffuseColor.rgb,uA,sd*k*.85);
+            if(uDet>.5){
+              float bu=a/.0034,bv=vWp.y/.00516,gu=fract(bu),gv=fract(bv),ax=abs(gu-.5);
+              float ld=1.-smoothstep(.22,.62,max(fwidth(bu),fwidth(bv)));
+              float bay=max(step(ax,.2)*step(.2,gv)*step(gv,.62),step(length(vec2(ax,(gv-.62)*1.27)),.2)*step(.62,gv));
+              float hz=1.-smoothstep(.0,.35,abs(fract((a+vWp.y)/.0007)-.5));
+              diffuseColor.rgb=mix(diffuseColor.rgb,uA,ld*bay*(.42+.3*hz));
+              diffuseColor.rgb=mix(diffuseColor.rgb,uA,ld*.5*step(gv,.05));
+            }
+          }else if(uMode>.5){
+            float rnd=fract(sin(dot(floor(vec2(u,v)),vec2(12.9898,78.233)))*43758.5453);
+            vec3 wc=mix(uA,uB,step(.93,rnd));
+            float u2=u/3.,v2=v/2.,f2=fract(u2),g2=fract(v2);
+            float lod2=1.-smoothstep(.35,.95,max(fwidth(u2),fwidth(v2)));
+            float r2=fract(sin(dot(floor(vec2(u2,v2)),vec2(41.31,17.73)))*43758.5453);
+            float blk=step(.1,f2)*step(f2,.9)*step(.14,g2)*step(g2,.86)*step(.5,r2);
+            totalEmissiveRadiance+=mix(uA*mix(.11,blk*.4,lod2),wc*win*step(.6,rnd),lod)+uG*exp(-vWp.y/.0045);
+          }
+        }else if(uMode>1.5&&uMode<2.5){
+          if(abs(fn.y)<.985){
+            float q=vWp.y/.00078,w=fwidth(q)+.0001;
+            float l=1.-smoothstep(.1-w,.1+w,abs(fract(q)-.5));
+            diffuseColor.rgb=mix(diffuseColor.rgb,uA,mix(l,.2,smoothstep(.25,.6,w))*.4);
+          }else{
+            float q=(vWp.x+vWp.z)/.0032,w=fwidth(q)+.0001;
+            float l=1.-smoothstep(.08-w,.08+w,abs(fract(q)-.5));
+            diffuseColor.rgb=mix(diffuseColor.rgb,uA,mix(l,.16,smoothstep(.25,.6,w))*.3);
+          }
+        } }`);
+    };return mat;};
+    // Triangule un polygone à trous posé à plat ; renvoie des triangles tournés vers le haut.
+    const tri=(xs,zs,rings)=>{
+      let contour=null;const holes=[];
+      rings.forEach((r,k)=>{const a=[];for(let j=0;j<r[1];j++)a.push(new T.Vector2(xs[r[0]+j],zs[r[0]+j]));if(k)holes.push(a);else contour=a;});
+      const f=T.ShapeUtils.triangulateShape(contour,holes),out=[];
+      for(const t of f){const a=t[0],b=t[1],c=t[2];
+        if((zs[b]-zs[a])*(xs[c]-xs[a])-(xs[b]-xs[a])*(zs[c]-zs[a])<0)out.push(a,c,b);else out.push(a,b,c);}
+      return out;
+    };
+    const eachPoly=(N,Rs,fn)=>{let ri=0,pi=0;for(let i=0;i<N.length;i++){const rings=[];let n=0;for(let k=0;k<N[i];k++){const m=Rs[ri++];rings.push([n,m]);n+=m;}fn(i,rings,pi,n);pi+=n;}};
+    const edgeM=CITY.edgeM=new T.LineBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false});CITY.edges=[];
+    // Les traits s'effacent au loin, avant la brume, pour ne pas noircir l'horizon.
+    edgeM.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>','#include <fog_fragment>\n#ifdef USE_FOG\ngl_FragColor.a*=1.-smoothstep(fogNear*.5,fogFar*.45,fogDepth);\n#endif');};
+    const lines=(pos,y)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));const m=new T.LineSegments(g,edgeM);m.position.y=y||0;m.visible=false;scene.add(m);CITY.edges.push(m);return m;};
+    const flat=(pre,y,keep,mat,outline)=>{
+      const N=sec(pre+'N'),Rs=sec(pre+'R'),P=sec(pre+'P'),pos=[],idx=[],ep=[];
+      eachPoly(N,Rs,(i,rings,p0,n)=>{
+        if(keep&&!keep(i))return;
+        const xs=new Float32Array(n),zs=new Float32Array(n),base=pos.length/3;
+        for(let j=0;j<n;j++){xs[j]=P[(p0+j)*2]*QK+OX;zs[j]=P[(p0+j)*2+1]*QK+OZ;pos.push(xs[j],0,zs[j]);}
+        for(const t of tri(xs,zs,rings))idx.push(base+t);
+        if(outline)for(const r of rings)for(let j=0;j<r[1];j++){const a=r[0]+j,b=r[0]+(j+1)%r[1];ep.push(xs[a],0,zs[a],xs[b],0,zs[b]);}
+      });
+      const g=new T.BufferGeometry(),nor=new Float32Array(pos.length);for(let i=1;i<nor.length;i+=3)nor[i]=1;
+      g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setIndex(idx);
+      const m=new T.Mesh(g,mat||lam());m.position.y=y;m.receiveShadow=true;scene.add(m);
+      if(outline)lines(new Float32Array(ep),y+.0004);
+      return m;
+    };
+    // sols : proche banlieue, puis Paris
+    const F=CITY.f={};
+    {const cv2=document.createElement('canvas');cv2.width=cv2.height=1024;CITY.subX=cv2.getContext('2d');
+     const tx=CITY.subTx=new T.CanvasTexture(cv2);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.encoding=T.sRGBEncoding;tx.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
+     const m=flat('z',-.0024,i=>i===0,new T.MeshLambertMaterial({map:tx})),p=m.geometry.attributes.position,uv=new Float32Array(p.count*2),ca=Math.cos(.35)/1.25,sa=Math.sin(.35)/1.25;
+     for(let i=0;i<p.count;i++){const X=p.getX(i),Z=p.getZ(i);uv[i*2]=X*ca-Z*sa;uv[i*2+1]=X*sa+Z*ca;}m.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
+     const lp=land.geometry.attributes.position,lu=land.geometry.attributes.uv;for(let i=0;i<lp.count;i++){const X=lp.getX(i),Z=lp.getZ(i);lu.setXY(i,X*ca-Z*sa,X*sa+Z*ca);}lu.needsUpdate=true;landM.map=tx;landM.needsUpdate=true;}
+    F.paris=flat('z',0,i=>i===1);
+    const pk=sec('pK');
+    F.parks=[flat('p',.0008,i=>pk[i]===0),flat('p',.0008,i=>pk[i]===1),flat('p',.0009,i=>pk[i]===2)];
+    F.water=flat('w',.0026,null,new T.MeshStandardMaterial({color:0xffffff,roughness:.2,metalness:.2}),true);
+    F.bridge=flat('g',.0034);
+    paintBase();
+    onProg(.14);await pause();
+    // rues, périphérique, voies ferrées : des rubans posés au sol
+    {
+      const Cc=sec('rC'),N=sec('rN'),P=sec('rP'),HW=[10,7,5.2,3.9,3.9,2.4];
+      let nv=0;for(let i=0;i<N.length;i++)if(!(LITE&&(Cc[i]===3||Cc[i]===4)))nv+=N[i];
+      const pos=new Float32Array(nv*6),col=new Uint8Array(nv*6),nor=new Float32Array(nv*6),idx=new Uint32Array(nv*6),cls=new Uint8Array(nv);
+      let v=0,ii=0,p0=0;
+      for(let i=0;i<N.length;i++){
+        const n=N[i],c=Cc[i];
+        if(LITE&&(c===3||c===4)){p0+=n;continue;}
+        const hw=HW[c]*KM;
+        for(let j=0;j<n;j++){
+          const a=p0+Math.max(0,j-1),b=p0+Math.min(n-1,j+1);
+          let tx=(P[b*2]-P[a*2]),tz=(P[b*2+1]-P[a*2+1]);const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+          const x=P[(p0+j)*2]*QK+OX,z=P[(p0+j)*2+1]*QK+OZ,o=v*3;
+          pos[o]=x-tz*hw;pos[o+2]=z+tx*hw;pos[o+3]=x+tz*hw;pos[o+5]=z-tx*hw;nor[o+1]=nor[o+4]=1;cls[v/2]=c;
+          if(j){const q=v-2;idx[ii++]=q;idx[ii++]=q+2;idx[ii++]=q+1;idx[ii++]=q+1;idx[ii++]=q+2;idx[ii++]=q+3;}
+          v+=2;
+        }
+        p0+=n;
+      }
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3,true));g.setIndex(new T.BufferAttribute(idx.slice(0,ii),1));
+      const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}));m.position.y=.0016;m.receiveShadow=true;scene.add(m);
+      CITY.road={col:g.attributes.color,cls,mat:m.material};
+    }
+    // limites de communes et de Paris
+    {
+      const N=sec('lN'),P=sec('lP'),pos=[];let p0=0;
+      for(let i=0;i<N.length;i++){for(let j=1;j<N[i];j++){const a=p0+j-1,b=p0+j;pos.push(P[a*2]*QK+OX,0,P[a*2+1]*QK+OZ,P[b*2]*QK+OX,0,P[b*2+1]*QK+OZ);}p0+=N[i];}
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      const m=CITY.limit=new T.LineSegments(g,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));m.position.y=.002;scene.add(m);
+      paintRoads();
+    }
+    onProg(.2);await pause();
+    // arbres d'alignement, des parcs et des bois
+    {
+      const P=sec('tP'),step=LITE?2:1,n=Math.floor(P.length/2/step),o=new T.Object3D();
+      let tg=LITE?new T.ConeGeometry(1,2,4,1,true).toNonIndexed():new T.OctahedronGeometry(1,0);if(LITE)tg.computeVertexNormals();
+      const tm=new T.InstancedMesh(tg,lam(),n);
+      for(let i=0;i<n;i++){const k=i*step,s=(8+hash(k)*5)*KM;o.position.set(P[k*2]*QK+OX,s*1.25,P[k*2+1]*QK+OZ);o.rotation.set(0,hash(k+.5)*3,0);o.scale.set(s,s*1.45,s);o.updateMatrix();tm.setMatrixAt(i,o.matrix);tm.setColorAt(i,WHITE);}
+      tm.castShadow=!LITE;tm.receiveShadow=true;tm.frustumCulled=false;scene.add(tm);CITY.tree={m:tm,n,step};paintTrees();
+    }
+    // proche banlieue : un tissu stylisé (pavillons, immeubles, tours, entrepôts)
+    {
+      const P=sec('sP'),A=sec('sA'),n=P.length/2,o=new T.Object3D();
+      const body=new T.InstancedMesh(new T.BoxGeometry(1,1,1).translate(0,.5,0),lam(),n);
+      let rg=(LITE?new T.ConeGeometry(1/Math.SQRT2,1,4,1,true):new T.CylinderGeometry(.5/Math.SQRT2,1/Math.SQRT2,1,4,1)).rotateY(Math.PI/4).translate(0,.5,0).toNonIndexed();rg.computeVertexNormals();
+      const roof=new T.InstancedMesh(rg,lam(),n),RH=[5,3,.8,1.3];
+      for(let i=0;i<n;i++){
+        const w=A[i*5]*KM,l=A[i*5+1]*KM,h=A[i*5+2]*EX*KM,t=A[i*5+4],x=P[i*2]*QK+OX,z=P[i*2+1]*QK+OZ;
+        o.position.set(x,0,z);o.rotation.set(0,-A[i*5+3]/255*Math.PI,0);o.scale.set(w,h,l);o.updateMatrix();body.setMatrixAt(i,o.matrix);
+        o.position.y=h;o.scale.set(w,RH[t]*EX*KM,l);o.updateMatrix();roof.setMatrixAt(i,o.matrix);
+        body.setColorAt(i,WHITE);roof.setColorAt(i,WHITE);
+      }
+      [body,roof].forEach(m=>{m.receiveShadow=true;m.frustumCulled=false;scene.add(m);});
+      CITY.sub={body,roof,A,n};paintSuburb();
+    }
+    onProg(.26);await pause();
+    // Paris : les vrais îlots d'immeubles, par dalles d'environ 1,6 km, avec le trait de leurs toits
+    {
+      const Hh=CITY.Hh=sec('bH'),Cc=CITY.Cc=sec('bC'),Ar=sec('bA'),N=sec('bN'),Rs=sec('bR'),P=sec('bP');
+      const mat=facade(new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0x000000,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+      CITY.tiles=[];
+      let bi=0,ri=0,pi=0;const nt=meta.tiles.length;
+      for(let t=0;t<nt;t++){
+        const cnt=meta.tiles[t][2];let nv=0,nr=0;
+        for(let i=bi,r=ri;i<bi+cnt;i++)for(let k=0;k<N[i];k++){nv+=Rs[r++];nr++;}
+        const pos=new Float32Array(nv*9),hk=new Uint8Array(nv*6),idx=new Uint32Array(nv*9+nr*6),ep=new Float32Array(nv*6),rec=[];let v=0,ii=0,e=0;
+        for(let i=bi;i<bi+cnt;i++){
+          const rings=[];let n=0;for(let k=0;k<N[i];k++){const m=Rs[ri++];rings.push([n,m]);n+=m;}
+          const p0=pi;pi+=n;
+          if(LITE&&Ar[i]<6)continue;
+          const h=Hh[i]*EX*KM;
+          const xs=new Float32Array(n),zs=new Float32Array(n),mz2=Cc[i]===0&&Hh[i]>=12?255:0;
+          for(let j=v*2,q=(v+3*n)*2;j<q;j+=2){hk[j]=Hh[i];hk[j+1]=mz2;}
+          for(let j=0;j<n;j++){
+            const x=xs[j]=P[(p0+j)*2]*QK+OX,z=zs[j]=P[(p0+j)*2+1]*QK+OZ;
+            let o=(v+j)*3;pos[o]=x;pos[o+1]=h;pos[o+2]=z;
+            o=(v+n+j)*3;pos[o]=x;pos[o+1]=h;pos[o+2]=z;
+            o=(v+2*n+j)*3;pos[o]=x;pos[o+2]=z;
+          }
+          for(const r of rings)for(let j=0;j<r[1];j++){const a=v+n+r[0]+j,b=v+n+r[0]+(j+1)%r[1];idx[ii++]=a;idx[ii++]=a+n;idx[ii++]=b;idx[ii++]=b;idx[ii++]=a+n;idx[ii++]=b+n;
+            const ja=r[0]+j,jb=r[0]+(j+1)%r[1];ep[e++]=xs[ja];ep[e++]=h;ep[e++]=zs[ja];ep[e++]=xs[jb];ep[e++]=h;ep[e++]=zs[jb];}
+          for(const q of tri(xs,zs,rings))idx[ii++]=v+q;
+          rec.push(i,v,n);
+          v+=3*n;
+        }
+        bi+=cnt;
+        if(ii){
+          const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos.slice(0,v*3),3));g.setAttribute('color',new T.BufferAttribute(new Uint8Array(v*3),3,true));g.setAttribute('hk',new T.BufferAttribute(hk.slice(0,v*2),2,true));g.setIndex(new T.BufferAttribute(idx.slice(0,ii),1));g.computeBoundingSphere();
+          const m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+          const tl={col:g.attributes.color,rec:Int32Array.from(rec)};CITY.tiles.push(tl);paintTile(tl);
+          lines(ep.slice(0,e)).geometry.boundingSphere=g.boundingSphere;
+        }
+        if(t%3===2){onProg(.26+.64*(t+1)/nt);dirty=true;await pause();}
+      }
+    }
+    // Musées et monuments, dessinés en détail : vrai plan, murs gravés, toits à la Mansart, dômes, tours, colonnades, et tous les angles repassés à l'encre.
+    {
+      const W_PAPER='#F8F0DC',W_STONE='#EDE0C2',W_SLATE='#B7C1BF',W_GOLD='#E3BE5E',W_COPPER='#A6C4AE',W_GLASS='#CCDCD8',W_IRON='#8A7360',W_DARK='#A39A8C',W_BLUE='#9DB7D6',W_GREEN='#A7C8A2',W_RED='#DB8E7E';
+      const mkM=(o,det)=>facade(new T.MeshPhongMaterial(Object.assign({flatShading:true,shininess:0,specular:0x000000,side:T.DoubleSide},o)),det);
+      const wallS=mkM({color:C(W_PAPER)},1),roofS=mkM({color:C(W_SLATE)},0),stoneR=mkM({color:C(W_STONE)},0),darkW=mkM({color:C(W_DARK)},1),partM=mkM({vertexColors:true},0);
+      const edgeS=new T.LineBasicMaterial({color:C(ST.edge[0]),transparent:true,opacity:.82,depthWrite:false});edgeS.onBeforeCompile=edgeM.onBeforeCompile;
+      const ink=(geo,parent,thr)=>{const l=new T.LineSegments(new T.EdgesGeometry(geo,thr||22),edgeS);(parent||scene).add(l);return l;};
+      const RISE=[0,3.4,5.2],L=meta.landmarks||{},MO=meta.monuments||{};
+      // socle : le vrai plan du bâtiment, ses murs et son toit (à la Mansart quand il est fourni, plat sinon)
+      const base=(plist,hOver)=>{
+        const pos=[],wi=[],rp=[],ri=[];let top=0;
+        for(const pl of plist){
+          const hm=hOver||pl.h,h=hm*EX*KM,rings=[];let n=0;
+          for(const r of pl.r){rings.push([n,r.length/2]);n+=r.length/2;}
+          const xs=new Float32Array(n),zs=new Float32Array(n),v=pos.length/3;let j=0;
+          for(const r of pl.r)for(let k=0;k<r.length;k+=2){xs[j]=r[k]*QK+OX;zs[j]=r[k+1]*QK+OZ;j++;}
+          for(let q=0;q<n;q++)pos.push(xs[q],h,zs[q]);for(let q=0;q<n;q++)pos.push(xs[q],0,zs[q]);
+          for(const r of rings)for(let q=0;q<r[1];q++){const a=v+r[0]+q,b=v+r[0]+(q+1)%r[1];wi.push(a,a+n,b,b,a+n,b+n);}
+          const r0=rp.length/3;
+          if(pl.rv){
+            const rv=pl.rv,rt=pl.rt;
+            for(let q=0;q<rv.length;q+=3)rp.push(rv[q]*QK/2+OX,(hm+RISE[rv[q+2]])*EX*KM,rv[q+1]*QK/2+OZ);
+            for(let q=0;q<rt.length;q+=3){const a=r0+rt[q],b=r0+rt[q+1],c=r0+rt[q+2],ux=rp[b*3]-rp[a*3],uz=rp[b*3+2]-rp[a*3+2],vx=rp[c*3]-rp[a*3],vz=rp[c*3+2]-rp[a*3+2];
+              if(uz*vx-ux*vz<0)ri.push(a,c,b);else ri.push(a,b,c);}
+            top=Math.max(top,(hm+RISE[2])*EX*KM);
+          }else{
+            for(let q=0;q<n;q++)rp.push(xs[q],h,zs[q]);
+            for(const q of tri(xs,zs,rings))ri.push(r0+q);
+            top=Math.max(top,h);
+          }
+        }
+        const g=(p,i)=>{const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(p,3));ge.setIndex(i);return ge;};
+        return {walls:g(pos,wi),roof:g(rp,ri),top};
+      };
+      const put=(b,roofMat,wallMat)=>{[new T.Mesh(b.walls,wallMat||wallS),new T.Mesh(b.roof,roofMat)].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m);});ink(b.walls);ink(b.roof,null,28);};
+      // pièces, en mètres dans le repère du bâtiment : x vers la façade, z sur le côté, y vers le haut
+      const box=(cx,cz,sx,sz,y0,h)=>new T.BoxGeometry(sx,h,sz).translate(cx,y0+h/2,cz);
+      const cyl=(cx,cz,r,y0,h,n,rt)=>new T.CylinderGeometry(rt==null?r:rt,r,h,n||14).translate(cx,y0+h/2,cz);
+      const cone=(cx,cz,r,y0,h,n)=>new T.ConeGeometry(r,h,n||8).translate(cx,y0+h/2,cz);
+      const pyr=(cx,cz,sx,sz,y0,h)=>new T.ConeGeometry(Math.SQRT1_2,h,4).rotateY(Math.PI/4).scale(sx,1,sz).translate(cx,y0+h/2,cz);
+      const dome=(cx,cz,r,y0,h,n)=>new T.SphereGeometry(r,n||16,7,0,Math.PI*2,0,Math.PI/2).scale(1,h/r,1).translate(cx,y0,cz);
+      const prof=(pts,len)=>new T.ExtrudeGeometry(new T.Shape(pts.map(p=>new T.Vector2(p[0],p[1]))),{depth:len,bevelEnabled:false});
+      const gableX=(x0,x1,cz,hw,y0,rise)=>prof([[-hw,0],[hw,0],[0,rise]],x1-x0).rotateY(Math.PI/2).translate(x0,y0,cz);
+      const gableZ=(z0,z1,cx,hw,y0,rise)=>prof([[-hw,0],[hw,0],[0,rise]],z1-z0).translate(cx,y0,z0);
+      const arcPts=(hw,rise)=>{const a=[];for(let i=0;i<=10;i++){const t=Math.PI*i/10;a.push([hw*Math.cos(t),rise*Math.sin(t)]);}return a;};
+      const vaultX=(x0,x1,cz,hw,y0,rise)=>prof(arcPts(hw,rise),x1-x0).rotateY(Math.PI/2).translate(x0,y0,cz);
+      const vaultZ=(z0,z1,cx,hw,y0,rise)=>prof(arcPts(hw,rise),z1-z0).translate(cx,y0,z0);
+      const row=(x0,z0,x1,z1,n,r,y0,h)=>{const a=[];for(let i=0;i<n;i++){const t=n>1?i/(n-1):.5;a.push(cyl(x0+(x1-x0)*t,z0+(z1-z0)*t,r,y0,h,6));}return a;};
+      const ring=(cx,cz,R2,n,r,y0,h)=>{const a=[];for(let i=0;i<n;i++){const t=i/n*Math.PI*2;a.push(cyl(cx+R2*Math.cos(t),cz+R2*Math.sin(t),r,y0,h,6));}return a;};
+      const tube=(p0,p1,r)=>{const d=new T.Vector3().subVectors(p1,p0),l=d.length(),g=new T.CylinderGeometry(r,r,l,8);g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())));return g.translate((p0.x+p1.x)/2,(p0.y+p1.y)/2,(p0.z+p1.z)/2);};
+      const quad=q=>[[1,1],[1,-1],[-1,1],[-1,-1]].map(q);
+      // réunit des pièces en un seul volume, chacune avec son lavis
+      const merge=list=>{
+        const pos=[],col=[];
+        for(const it of list){const c=C(it[1]);for(const g0 of (Array.isArray(it[0])?it[0]:[it[0]])){const g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position.array;for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);col.push(c.r,c.g,c.b);}}}
+        const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));ge.setAttribute('color',new T.Float32BufferAttribute(col,3));return ge;
+      };
+      const stand=(list,x,z,ang)=>{const geo=merge(list),g=new T.Group();g.position.set(x,0,z);g.rotation.y=ang;g.scale.set(KM,EX*KM,KM);const m=new T.Mesh(geo,partM);m.castShadow=true;m.receiveShadow=true;g.add(m);ink(geo,g,24);scene.add(g);};
+      // repère posé sur le centre de gravité du plan ; x pointe vers la façade principale, donnée par son cap
+      const frame=(mo,bearing)=>{
+        const r=mo.p[0].r[0],n=r.length/2,X=[],Z=[];let cx=0,cz=0,A=0;
+        for(let k=0;k<r.length;k+=2){X.push(r[k]*QK+OX);Z.push(r[k+1]*QK+OZ);}
+        for(let i=0;i<n;i++){const j=(i+1)%n,w=X[i]*Z[j]-X[j]*Z[i];A+=w;cx+=(X[i]+X[j])*w;cz+=(Z[i]+Z[j])*w;}cx/=3*A;cz/=3*A;
+        const b=bearing*Math.PI/180,fx=Math.sin(b),fz=-Math.cos(b);let best=-2,ux=1,uz=0;
+        for(let q=0;q<4;q++){const a=mo.a+q*Math.PI/2,x=Math.cos(a),z=Math.sin(a),d=x*fx+z*fz;if(d>best){best=d;ux=x;uz=z;}}
+        let Fp=0,Fm=0,Sp=0,Sm=0;
+        for(let i=0;i<n;i++){const dx=(X[i]-cx)*1000,dz=(Z[i]-cz)*1000,f=dx*ux+dz*uz,s=-dx*uz+dz*ux;Fp=Math.max(Fp,f);Fm=Math.max(Fm,-f);Sp=Math.max(Sp,s);Sm=Math.max(Sm,-s);}
+        return {x:cx,z:cz,ang:Math.atan2(-uz,ux),Fp,Fm,Sp,Sm,loc:(lo,la)=>{const dx=(wx(lo)-cx)*1000,dz=(wz(la)-cz)*1000;return [dx*ux+dz*uz,-dx*uz+dz*ux];}};
+      };
+      const mon=(k,bearing,hB,fn,o)=>{const mo=MO[k];if(!mo||!mo.p.length)return;const F=frame(mo,bearing);
+        if(hB!==0)put(base(mo.p,hB),(o&&o.roof)||roofS,o&&o.wall);
+        const list=fn?fn(F):null;if(list&&list.length)stand(list,F.x,F.z,F.ang);};
+      const extra=(id,bearing,fn)=>{const mu=meta.museums[id];if(!mu||!mu.p.length||mu.a==null)return;const F=frame(mu,bearing);stand(fn(F),F.x,F.z,F.ang);};
+
+      /* --- les musées --- */
+      for(const id in meta.museums){
+        const mu=meta.museums[id],p=pins[id];if(!p||!mu.p.length)continue;
+        const b=base(mu.p);p.rmat=mkM({color:p.hmat.color.clone()},0);put(b,p.rmat);
+        p.y0=b.top;p.g.position.y=b.top;
+      }
+      if(pins.artsdeco&&pins.louvre)pins.artsdeco.y0=pins.artsdeco.g.position.y=pins.louvre.y0;
+      if(pins.plans&&pins.armee)pins.plans.y0=pins.plans.g.position.y=pins.armee.y0;
+      // Orsay : la verrière de l'ancienne gare et les deux pavillons d'horloge côté Seine
+      extra('orsay',15,F=>{const z0=-F.Sm+24,z1=F.Sp-24;return [[vaultZ(z0,z1,0,17,36,8),W_GLASS],[[box(F.Fp-9,z0-6,17,17,32,9),box(F.Fp-9,z1+6,17,17,32,9)],W_PAPER],[[pyr(F.Fp-9,z0-6,17.5,17.5,41,9),pyr(F.Fp-9,z1+6,17.5,17.5,41,9)],W_SLATE]];});
+      extra('petitpalais',280,F=>{const x=F.Fp-13;return [[cyl(x,0,11,22,7,18),W_PAPER],[dome(x,0,11,29,13,18),W_SLATE],[cyl(x,0,2,42,4,8),W_SLATE],[row(F.Fp+1,-9,F.Fp+1,9,6,.9,0,13),W_STONE]];});
+      extra('legion',0,F=>{const x=F.Fp-9;return [[cyl(x,0,9,0,16,18),W_PAPER],[dome(x,0,9.3,16,6,18),W_SLATE]];});
+      extra('immigration',200,F=>[[row(F.Fp+2.6,-F.Sm+4,F.Fp+2.6,F.Sp-4,22,.55,0,13),W_STONE],[box(F.Fp+1.3,(F.Sp-F.Sm)/2,5,F.Sp+F.Sm-4,13,1.2),W_STONE]]);
+      if(L.pyramide)stand([[pyr(0,0,35,35,0,21.6),W_GLASS],[[pyr(26,26,7,7,0,4.5),pyr(-26,26,7,7,0,4.5),pyr(26,-26,7,7,0,4.5)],W_GLASS]],mx(L.pyramide.x),mz(L.pyramide.y),-L.pyramide.a);
+
+      /* --- les monuments --- */
+      mon('notredame',290,22,F=>{const x1=F.Fp-15,x0=-F.Fm+10,xc=F.Fp-78;return [
+        [box((x0+x1)/2,0,x1-x0,14,22,11),W_PAPER],[gableX(x0,x1,0,7.5,33,10),W_SLATE],[box(xc,0,14,46,22,11),W_PAPER],[gableZ(-23,23,xc,7.5,33,10),W_SLATE],
+        [[box(F.Fp-7.5,13.5,13,13,0,69),box(F.Fp-7.5,-13.5,13,13,0,69),box(F.Fp-7.5,0,11,14,0,44)],W_PAPER],[cone(xc,0,2.6,43,53,8),W_SLATE]];});
+      mon('pantheon',290,27,F=>[
+        [cyl(0,0,17,27,7,20),W_PAPER],[ring(0,0,15.6,20,.9,34,14),W_STONE],[cyl(0,0,13.2,34,14,20),W_PAPER],[cyl(0,0,16.2,48,2,20),W_STONE],
+        [dome(0,0,14,50,17,18),W_SLATE],[cyl(0,0,3.4,66,9,10),W_PAPER],[dome(0,0,3.4,75,4,10),W_SLATE],
+        [row(F.Fp-1.5,-13.5,F.Fp-1.5,13.5,6,1.15,0,19),W_STONE],[box(F.Fp-6,0,13,31,19,3),W_STONE],[gableX(F.Fp-12.5,F.Fp+.5,0,15.5,22,6),W_STONE]]);
+      mon('sacre',180,26,F=>{const xc=F.Fp-34,xb=-F.Fm+7;return [
+        [box(xc,0,32,32,26,10),W_PAPER],[cyl(xc,0,8.6,36,20,16),W_PAPER],[dome(xc,0,8.8,56,21,16),W_PAPER],[cyl(xc,0,2.4,76,6,8),W_PAPER],[cone(xc,0,2.4,82,5,8),W_PAPER],
+        [quad(q=>cyl(xc+q[0]*13,q[1]*13,4.2,30,9,10)),W_PAPER],[quad(q=>dome(xc+q[0]*13,q[1]*13,4.4,39,9,10)),W_PAPER],
+        [box(xb,0,11,11,0,68),W_PAPER],[cyl(xb,0,5,68,8,10),W_PAPER],[dome(xb,0,5.2,76,9,10),W_PAPER]];},{roof:stoneR});
+      mon('dome',185,28,F=>{const xc=F.Fp-27;return [
+        [box(xc,0,34,34,28,8),W_PAPER],[cyl(xc,0,13.6,36,6,20),W_PAPER],[ring(xc,0,14.4,16,.85,42,14),W_STONE],[cyl(xc,0,12.4,42,14,20),W_PAPER],[cyl(xc,0,14.6,56,2,20),W_STONE],
+        [dome(xc,0,13.6,58,23,20),W_GOLD],[cyl(xc,0,3.2,80,11,10),W_GOLD],[cone(xc,0,2.4,91,16,8),W_GOLD],
+        [row(F.Fp-1,-9,F.Fp-1,9,6,1,0,14),W_STONE],[box(F.Fp-3.5,0,7,22,14,2.5),W_STONE]];});
+      mon('opera',190,24,F=>{const xa=F.Fp-58,xs=F.Fp-100;return [
+        [cyl(xa,0,25,29,7,24),W_PAPER],[dome(xa,0,25.5,36,11,24),W_COPPER],[cyl(xa,0,3,46.5,5,10),W_COPPER],
+        [box(xs,0,32,54,29,20),W_PAPER],[gableZ(-27,27,xs,16,49,9),W_COPPER],
+        [row(F.Fp-2,-30,F.Fp-2,30,16,.9,9,13),W_STONE],[box(F.Fp-5,0,10,66,22,4),W_STONE]];});
+      mon('madeleine',190,4,F=>{const xc=(F.Fp-F.Fm)/2,Ln=F.Fp+F.Fm-16,hw=(F.Sp+F.Sm)/2-2.5,zc=(F.Sp-F.Sm)/2;return [
+        [box(xc,zc,Ln-10,hw*2-11,4,20),W_PAPER],
+        [row(xc-Ln/2,zc-hw,xc+Ln/2,zc-hw,18,1.05,4,19).concat(row(xc-Ln/2,zc+hw,xc+Ln/2,zc+hw,18,1.05,4,19),row(xc+Ln/2,zc-hw,xc+Ln/2,zc+hw,8,1.05,4,19),row(xc-Ln/2,zc-hw,xc-Ln/2,zc+hw,8,1.05,4,19)),W_STONE],
+        [box(xc,zc,Ln+3,hw*2+3,23,3.5),W_STONE],[gableX(xc-Ln/2-1.5,xc+Ln/2+1.5,zc,hw+1.5,26.5,7),W_SLATE]];},{roof:stoneR});
+      mon('arc',116,0,()=>{const s=new T.Shape();s.moveTo(-22.5,0);s.lineTo(-7.3,0);s.lineTo(-7.3,22);s.absarc(0,22,7.3,Math.PI,0,true);s.lineTo(7.3,0);s.lineTo(22.5,0);s.lineTo(22.5,50);s.lineTo(-22.5,50);s.lineTo(-22.5,0);
+        return [[new T.ExtrudeGeometry(s,{depth:22,bevelEnabled:false,curveSegments:8}).rotateY(Math.PI/2).translate(-11,0,0),W_PAPER],[[box(0,0,23.4,46.4,36,1),box(0,0,23.4,46.4,45,1.4)],W_STONE]];});
+      mon('hoteldeville',260,20,F=>{const zp=Math.min(F.Sp,F.Sm)-9;return [
+        [box(F.Fp-10,0,8,8,25,20),W_PAPER],[cone(F.Fp-10,0,4.6,45,12,8),W_SLATE],
+        [[box(F.Fp-9,zp,15,15,20,8),box(F.Fp-9,-zp,15,15,20,8)],W_PAPER],[[pyr(F.Fp-9,zp,15.5,15.5,28,11),pyr(F.Fp-9,-zp,15.5,15.5,28,11)],W_SLATE]];});
+      mon('sulpice',285,20,F=>{const x1=F.Fp-14,x0=-F.Fm+8,xt=F.Fp-74;return [
+        [box((x0+x1)/2,0,x1-x0,17,20,12),W_PAPER],[gableX(x0,x1,0,9,32,6),W_SLATE],[box(xt,0,16,52,20,12),W_PAPER],[gableZ(-26,26,xt,8.5,32,6),W_SLATE],
+        [box(F.Fp-7,0,14,56,0,31),W_PAPER],[row(F.Fp-.6,-15,F.Fp-.6,15,8,1,0,14).concat(row(F.Fp-.6,-15,F.Fp-.6,15,8,.9,16,12)),W_STONE],
+        [[box(F.Fp-7,22,12,12,31,16),box(F.Fp-7,-22,12,12,31,16)],W_PAPER],[[cyl(F.Fp-7,22,5.6,47,22,12),cyl(F.Fp-7,-22,5.6,47,18,12)],W_PAPER]];});
+      mon('stjacques',0,52,()=>[[quad(q=>cone(q[0]*5,q[1]*5,1.3,52,7,6)),W_PAPER]],{roof:stoneR});
+      mon('montparnasse',0,210,null,{wall:darkW,roof:mkM({color:C(W_DARK)},0)});
+      mon('pompidou',280,42,F=>{const z0=-F.Sm+12,z1=F.Sp-12,xf=F.Fp+2.6,n=9;return [
+        [tube(new T.Vector3(xf,5,z1),new T.Vector3(xf,39,z0),2.1),W_RED],[[7,14,21,28,35].map(y=>box(F.Fp+1,(F.Sp-F.Sm)/2,1.6,F.Sp+F.Sm-4,y,.9)),W_STONE],
+        [Array.from({length:n},(_,i)=>cyl(-F.Fm-1.6,z0+(z1-z0)*i/(n-1),1.3,0,45,8)),W_BLUE],[Array.from({length:n-1},(_,i)=>cyl(-F.Fm-1.6,z0+(z1-z0)*(i+.5)/(n-1),.9,0,43,8)),W_GREEN]];},{roof:stoneR});
+      mon('grandpalais',95,22,F=>{const xn=F.Fp-42,z0=-F.Sm+22,z1=F.Sp-22;return [
+        [vaultZ(z0,z1,xn,27,22,15),W_GLASS],[vaultX(-F.Fm+70,xn,0,20,22,13),W_GLASS],[cyl(xn,0,21,30,5,20),W_GLASS],[dome(xn,0,21,35,11,20),W_GLASS],[cyl(xn,0,2.5,46,5,8),W_SLATE]];},{roof:stoneR});
+      mon('institut',5,18,F=>{const q=F.loc(2.33694,48.85737),x=q[0],z=q[1];return [[cyl(x,z,11,18,13,18),W_PAPER],[cyl(x,z,12,31,1.5,18),W_STONE],[dome(x,z,11,32.5,13,18),W_SLATE],[cyl(x,z,2.6,45,6,8),W_GOLD],[cone(x,z,2.6,51,4,8),W_GOLD]];});
+      mon('bourse',0,20,()=>[[cyl(0,0,20,20,3,24),W_PAPER],[dome(0,0,20,23,14,24),W_GLASS]],{roof:stoneR});
+      // la tour Eiffel : quatre piliers inclinés, deux plateformes, la flèche
+      if(L.eiffel){
+        const leg=(sx,sz)=>{const b=[sx*52,sz*52],t=[sx*30,sz*30],p=[],idx=[];
+          for(const [c,hh,y] of [[b,13,0],[t,8,57]])for(const [dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]])p.push(c[0]+dx*hh,y,c[1]+dz*hh);
+          for(let i=0;i<4;i++){const j=(i+1)%4;idx.push(i,j,4+i,j,4+j,4+i);}
+          const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(p,3));ge.setIndex(idx);return ge;};
+        const up=(sb,st,h,y)=>new T.CylinderGeometry(st/Math.SQRT2,sb/Math.SQRT2,h,4,1).rotateY(Math.PI/4).translate(0,y+h/2,0);
+        stand([[quad(q=>leg(q[0],q[1])),W_IRON],[[box(0,0,80,80,57,5),box(0,0,44,44,115,4),box(0,0,14,14,276,4)],W_IRON],[[up(62,36,55,60),up(32,9,160,117),up(8,1.5,48,278)],W_IRON]],mx(L.eiffel.x),mz(L.eiffel.y),-L.eiffel.a);
+      }
+      // la Grande Arche : un cube évidé
+      mon('arche',296,0,()=>{const s=new T.Shape([[-54,0],[54,0],[54,110],[-54,110]].map(p=>new T.Vector2(p[0],p[1]))),hl=new T.Path([[-35,9],[35,9],[35,92],[-35,92]].map(p=>new T.Vector2(p[0],p[1])));s.holes.push(hl);
+        return [[new T.ExtrudeGeometry(s,{depth:112,bevelEnabled:false}).rotateY(Math.PI/2).translate(-56,0,0),W_PAPER]];});
+      // obélisque et colonnes, au centre de leur place
+      const at=(id,list)=>{const m=MBY[id];if(m)stand(list,wx(m.lo),wz(m.la),0);};
+      at('obelisque',[[box(0,0,4,4,0,4),W_STONE],[cyl(0,0,1.5,4,19,4,.95),W_RED],[cone(0,0,.95,23,2,4),W_GOLD]]);
+      at('vendome',[[box(0,0,7,7,0,6),W_STONE],[cyl(0,0,1.9,6,34,12),W_COPPER],[cyl(0,0,2.5,40,1.5,12),W_COPPER],[cyl(0,0,.7,41.5,3.5,6),W_COPPER]]);
+      at('juillet',[[cyl(0,0,5,0,4,16),W_STONE],[cyl(0,0,1.9,4,41,12,1.6),W_COPPER],[cyl(0,0,2.6,45,1.5,12),W_COPPER],[dome(0,0,1.2,46.5,1.2,8),W_GOLD],[cone(0,0,.6,47.5,3,6),W_GOLD]]);
+      // noms des monuments (ils ouvrent leur fiche) et des communes voisines
+      for(const m of MONS){const lab=mkText('lm mon',m.n);lab.el.dataset.mon=m.id;LMK.push({id:m.id,x:wx(m.lo),z:wz(m.la),y:m.h*EX*KM,lab});}
+      for(const c of meta.communes)TOWNS.push({x:mx(c.x),z:mz(c.y),y:0,lab:mkText('lm town',c.n)});
+    }
+    paintEdges();
+    onProg(1);measure();
+    cityReady=true;fitShadow(true);dirty=true;
+  }
+  function setStyle(key){
+    if(!STYLES[key]||STYLES[key]===ST&&cityReady)return;
+    ST=STYLES[key];applyEnv();if(cityReady){paintCity();fitShadow(true);}
+    if(W)place();dirty=true;
+  }
+
+  /* --- caméra --- */
+  let W=0,H=0,dirty=true,tw=null,touched=false,introDone=false,t0=Infinity,zoomS=1,hoverId=null,ambUntil=0,introTimer=0;
+  const K={tx:0,tz:0,d:30,az:-.5,ph:.95},P={b:0,r:0,t:60,cb:0,cr:0,ct:60};
+  const TAN=Math.tan(36*Math.PI/360),YUP=new T.Vector3(0,1,0),v3=new T.Vector3(),v3b=new T.Vector3(),ray=new T.Raycaster(),nd=new T.Vector2();
+  let state={done:new Set(),sel:null,route:null,pin:null,minOf:id=>BY[id].d},order=[],optional=true;
+  function setProj(){
+    if(!W)return;
+    cam.aspect=W/H;cam.near=Math.max(.05,K.d*.04);cam.far=K.d*6+320;cam.updateProjectionMatrix();
+    const e=cam.projectionMatrix.elements;e[8]=P.cr/W;e[9]=-(P.cb-P.ct)/H;
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  }
+  function place(){
+    K.d=Math.min(64,Math.max(.42,K.d));K.ph=Math.min(1.24,Math.max(.1,K.ph));K.tx=Math.min(11.5,Math.max(-11.5,K.tx));K.tz=Math.min(7.6,Math.max(-7.6,K.tz));
+    const sp=Math.sin(K.ph);
+    cam.position.set(K.tx+K.d*sp*Math.sin(K.az),K.d*Math.cos(K.ph),K.tz+K.d*sp*Math.cos(K.az));
+    cam.lookAt(K.tx,0,K.tz);cam.updateMatrixWorld();
+    scene.fog.near=(K.d*1.2+6)*FK;scene.fog.far=(K.d*3+48)*FK;if(CITY.edgeM&&ST.edge)CITY.edgeM.opacity=ST.edge[1]*Math.min(1,Math.pow(7/K.d,1.2));sky.position.set(K.tx,0,K.tz);sky.scale.setScalar(K.d*4+150);
+    zoomS=H?Math.min(3.4,Math.max(.115,(COARSE?11:12)/(.085*H/(2*TAN*K.d)))):1;
+    retarget();setProj();dirty=true;
+    $('#b-north').firstElementChild.style.transform='rotate('+K.az+'rad)';
+    $('#b-tilt').textContent=K.ph<.4?'3D':'2D';
+  }
+  // Hauteur des épingles : à peu près constante à l'écran, proportionnelle à la durée, bornée dans la maquette.
+  const hpx=min=>(COARSE?40:46)+(COARSE?92:104)*Math.pow(Math.min(min,480)/420,.6);
+  function retarget(){
+    if(!H)return;const ppk=H/(2*TAN*K.d);
+    for(const id in pins){const p=pins[id],b=pinH(p.min);p.th=Math.min(1.5*b,Math.max(.1*b,hpx(p.min)/ppk));}
+  }
+  const proj=(x,y,z)=>{v3.set(x,y,z).project(cam);return v3.z>1||v3.z<-1?null:[(v3.x+1)/2*W,(1-v3.y)/2*H];};
+  function ground(sx,sy){
+    nd.set(sx/W*2-1,1-sy/H*2);ray.setFromCamera(nd,cam);const o=ray.ray.origin,d=ray.ray.direction;
+    if(d.y>-.03)return null;const t=-o.y/d.y;if(t>K.d*9)return null;return {x:o.x+d.x*t,z:o.z+d.z*t};
+  }
+  const easeIO=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,easeO=u=>1-Math.pow(1-u,3),back=u=>{const c=1.9;return 1+(c+1)*Math.pow(u-1,3)+c*Math.pow(u-1,2);};
+  function go(to,ms,ease){
+    if(to.az!=null){let da=(to.az-K.az)%(2*Math.PI);if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;to.az=K.az+da;}
+    if(REDUCE||!ms){Object.assign(K,to);tw=null;place();return;}
+    tw={f:Object.assign({},K),t:to,t0:performance.now(),ms,ease:ease||easeIO};
+  }
+  // Cherche la vue qui cadre des épingles (pied et tête) dans la zone laissée libre par l'en-tête et le panneau.
+  function solve(ps,az,ph){
+    const sv=Object.assign({},K),sp=[P.cb,P.cr,P.ct];P.cb=P.b;P.cr=P.r;P.ct=P.t;
+    let cx=0,cz=0;ps.forEach(p=>{cx+=p.x;cz+=p.z;});
+    K.tx=cx/ps.length;K.tz=cz/ps.length;K.az=az;K.ph=ph;K.d=Math.max(8,sv.d);
+    const L=26,Rt=W-P.r-26,Tp=P.t+42,Bt=H-P.b-24,vw=Math.max(80,Rt-L),vh=Math.max(80,Bt-Tp);
+    for(let i=0;i<8;i++){
+      place();
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      for(const p of ps)for(const y of [0,p.y0+p.th+.1*zoomS]){v3.set(p.x,y,p.z).project(cam);const sx=(v3.x+1)/2*W,sy=(1-v3.y)/2*H;x0=Math.min(x0,sx);x1=Math.max(x1,sx);y0=Math.min(y0,sy);y1=Math.max(y1,sy);}
+      const a=ground((x0+x1)/2,(y0+y1)/2),b=ground((L+Rt)/2,(Tp+Bt)/2);
+      if(a&&b){K.tx+=a.x-b.x;K.tz+=a.z-b.z;}
+      const s=Math.max((x1-x0+56)/vw,(y1-y0+16)/vh);
+      K.d=Math.min(64,Math.max(2.6,K.d*Math.min(2.5,Math.max(.4,s))));
+    }
+    place();
+    const out={tx:K.tx,tz:K.tz,d:K.d,az,ph};
+    Object.assign(K,sv);P.cb=sp[0];P.cr=sp[1];P.ct=sp[2];place();
+    return out;
+  }
+  function fitTo(ps,ms,o){
+    if(!ps.length||!W)return;o=o||{};
+    go(solve(ps,o.az!=null?o.az:K.az,o.ph!=null?o.ph:K.ph),ms,o.ease);
+  }
+  const allPts=()=>Object.keys(pins).map(id=>pins[id]);
+  function pick(sx,sy){
+    let best=null,bd=COARSE?30:16;
+    for(const id in pins){const p=pins[id];if(p.k<1)continue;const a=proj(p.x,p.y0,p.z);if(!a)continue;const ax=a[0],ay=a[1],b=proj(p.x,p.y0+p.h,p.z);if(!b)continue;
+      const dx=b[0]-ax,dy=b[1]-ay,l=dx*dx+dy*dy;let t=l?((sx-ax)*dx+(sy-ay)*dy)/l:0;t=t<0?0:t>1?1:t;
+      const d=Math.hypot(sx-ax-dx*t,sy-ay-dy*t)-(t>.8?7:0);if(d<bd){bd=d;best=id;}}
+    return best;
+  }
+
+  /* --- étiquettes --- */
+  const on=(L,x,y,only)=>{L.el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';if(L.only!==only){L.only=only;L.el.classList.toggle('only',only);}if(!L.vis){L.vis=true;L.el.style.visibility='visible';}};
+  const off=L=>{if(L.vis){L.vis=false;L.el.style.visibility='hidden';}};
+  function labels(){
+    const placed=[],hit=(r,skip)=>{for(const q of placed)if(q!==skip&&r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])return true;return false;};
+    const head=p=>p.k>=1?proj(p.x,p.y0+p.h+.085*p.hs*zoomS+.01,p.z):null,inView=a=>a&&a[0]>-20&&a[0]<W+20&&a[1]>P.ct+24&&a[1]<H+10;
+    // 1) pastilles numérotées du parcours, posées sur leur épingle
+    const num=[];
+    for(const it of order){
+      if(!it.n||!it.must)continue;
+      const a=head(it.p);if(!inView(a)){it.r=null;continue;}
+      let x,y,r;
+      for(const c of [[-11,-27],[14,-12],[-36,-12],[-11,-52]]){x=a[0]+c[0];y=a[1]+c[1];r=[x-1,y-1,x+23,y+23];if(!hit(r))break;}
+      placed.push(r);it.bx=x;it.by=y;it.r=r;num.push(it);
+    }
+    // 2) leur nom, s'il y a la place à droite de la pastille
+    for(const it of num){
+      const L=it.p.lab,r=[it.bx-1,it.by-1,it.bx+L.w+34,it.by+23],only=hit(r,it.r);
+      if(!only)placed.push(r);
+      on(L,it.bx,it.by,only);
+    }
+    // 3) les autres épingles
+    for(const it of order){
+      const p=it.p,L=p.lab;
+      if(it.n&&it.must){if(!it.r)off(L);continue;}
+      if(!it.must&&!optional){off(L);continue;}
+      const a=head(p);if(!inView(a)){off(L);continue;}
+      const w=L.w+14,x=a[0]-w/2,y=a[1]-27,r=[x-3,y-3,x+w+3,y+25];
+      if(!it.must&&hit(r)){off(L);continue;}
+      placed.push(r);on(L,x,y,false);
+    }
+    if(me.visible){const a=proj(me.position.x,.4*zoomS,me.position.z);if(a){const w=meLab.w+14;on(meLab,a[0]-w/2,a[1]-26,false);placed.push([a[0]-w/2,a[1]-26,a[0]+w/2,a[1]]);}else off(meLab);}else off(meLab);
+    // 4) monuments, puis noms des communes voisines
+    const ppk=H/(2*TAN*K.d),text=(l,ok,dy)=>{
+      const a=ok&&proj(l.x,l.y+.02,l.z);
+      if(!a||a[0]<0||a[0]>W||a[1]<P.ct+16||a[1]>H){off(l.lab);return;}
+      const w=l.lab.w,x=a[0]-w/2,y=a[1]-dy,r=[x-4,y-4,x+w+4,y+15];
+      if(hit(r)){off(l.lab);return;}
+      placed.push(r);on(l.lab,x,y,false);
+    };
+    for(const l of LMK)text(l,ppk>30,16);
+    for(const l of TOWNS)text(l,ppk>13&&ppk<170,6);
+  }
+
+  /* --- état --- */
+  function sync(st){
+    if(st)state=st;st=state;
+    const ids=st.route?st.route.ids:[],rs=new Set(ids);
+    order=[];const seen=new Set();
+    const push=(id,must)=>{if(!pins[id]||seen.has(id))return;seen.add(id);const n=ids.indexOf(id)+1,p=pins[id];order.push({p,must,n});p.lab.b.textContent=n||'';p.lab.el.classList.toggle('num',n>0);};
+    if(st.sel)push(st.sel,true);
+    if(st.route&&st.route.target)push(st.route.target,true);
+    ids.forEach(id=>push(id,true));
+    if(hoverId)push(hoverId,true);
+    M.slice().sort((a,b)=>b.d-a.d).forEach(m=>push(m.id,false));
+    optional=!st.route;
+    for(const id in pins){
+      const p=pins[id],done=st.done.has(id),muted=!!st.route&&!rs.has(id)&&id!==st.sel&&id!==hoverId;
+      p.min=st.minOf(id);p.tcol=muted?MUTE:done?GREEN:RED;p.ths=id===st.sel?1.38:muted?.7:1;
+      p.lab.el.classList.toggle('done',done);
+    }
+    retarget();
+    const s2=ids.join('|');
+    if(s2!==sig){
+      sig=s2;segs.forEach(s=>thread.remove(s.m));segs=[];
+      const start=introDone?performance.now():t0+2000;
+      for(let i=1;i<ids.length;i++){const m=new T.Mesh(segG,segM);m.visible=false;thread.add(m);segs.push({m,a:pins[ids[i-1]],b:pins[ids[i]],t0:start+(i-1)*(REDUCE?0:170),p:REDUCE?1:0});}
+    }
+    const sp=st.sel&&pins[st.sel];selRing.visible=!!sp;if(sp)selRing.position.set(sp.x,sp.y0+.004,sp.z);
+    const tp=st.route&&st.route.target&&pins[st.route.target];tgtRing.visible=!!tp;if(tp)tgtRing.position.set(tp.x,tp.y0+.005,tp.z);
+    me.visible=!!st.pin;if(st.pin)me.position.set(wx(st.pin.lo),0,wz(st.pin.la));
+    ambUntil=performance.now()+9000;dirty=true;
+  }
+  function updThread(now){
+    let live=false;
+    for(const s of segs){
+      const p=REDUCE?1:Math.min(1,Math.max(0,(now-s.t0)/300));if(p<1)live=true;s.p=p;
+      if(p<=0||s.a.k<1||s.b.k<1){s.m.visible=false;continue;}
+      v3.set(s.a.x,s.a.y0+s.a.h,s.a.z);v3b.set(s.b.x-s.a.x,s.b.y0+s.b.h-s.a.y0-s.a.h,s.b.z-s.a.z);const len=v3b.length()||.001;
+      s.m.visible=true;s.m.position.copy(v3);s.m.quaternion.setFromUnitVectors(YUP,v3b.multiplyScalar(1/len));s.m.scale.set(zoomS,len*easeO(p),zoomS);
+    }
+    return live;
+  }
+  function updAmbient(now){
+    const run=state.route&&state.route.run;
+    if(segs.length&&!run&&!REDUCE&&now<ambUntil&&segs[segs.length-1].p>=1){
+      let tot=0;const L=segs.map(s=>{const l=Math.hypot(s.b.x-s.a.x,s.b.y0+s.b.h-s.a.y0-s.a.h,s.b.z-s.a.z);tot+=l;return l;});
+      const durMs=Math.min(9000,Math.max(3200,tot*1100))+900;let q=((now%durMs)/(durMs-900));q=Math.min(1,q)*tot;
+      let i=0;while(i<L.length-1&&q>L[i]){q-=L[i];i++;}
+      const s=segs[i],f=Math.min(1,q/L[i]),ya=s.a.y0+s.a.h,yb=s.b.y0+s.b.h;
+      bead.visible=true;bead.position.set(s.a.x+(s.b.x-s.a.x)*f,ya+(yb-ya)*f,s.a.z+(s.b.z-s.a.z)*f);bead.scale.setScalar(zoomS);
+    }else bead.visible=false;
+    selRing.scale.setScalar(zoomS);
+    if(tgtRing.visible){const u=REDUCE||now>ambUntil?.25:(now%1500)/1500;tgtRing.scale.setScalar(zoomS*(1+u*1.5));tgtRing.material.opacity=.85*(1-u);}
+    me.scale.setScalar(zoomS);
+  }
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(!W)return;
+    let need=dirty;dirty=false;
+    let pm=false;
+    for(const k of ['b','r','t']){const c='c'+k,dv=P[k]-P[c];if(dv){P[c]=Math.abs(dv)<.6||REDUCE?P[k]:P[c]+dv*.2;pm=true;}}
+    if(pm){setProj();need=true;}
+    if(tw){const u=Math.min(1,(now-tw.t0)/tw.ms),e=tw.ease(u);for(const k in tw.t)K[k]=tw.f[k]+(tw.t[k]-tw.f[k])*e;if(u>=1)tw=null;place();need=true;}
+    if(cityReady&&now-sh.t>260&&fitShadow()){sh.t=now;need=true;}
+    let moving=false;
+    for(const id in pins){
+      const p=pins[id];
+      const k=introDone?1:Math.min(1,Math.max(0,(now-t0-p.delay)/560));
+      const dH=p.th-p.h,dS=p.ths-p.hs,c=p.hmat.color,t=p.tcol,dC=Math.abs(c.r-t.r)+Math.abs(c.g-t.g)+Math.abs(c.b-t.b);
+      const ch=k!==p.k||Math.abs(dH)>.001||Math.abs(dS)>.002||dC>.003;
+      if(ch||need){
+        if(ch)moving=true;
+        p.k=k;p.h=Math.abs(dH)>.001&&!REDUCE?p.h+dH*.2:p.th;p.hs=Math.abs(dS)>.002&&!REDUCE?p.hs+dS*.25:p.ths;
+        if(dC>.003&&!REDUCE)c.lerp(t,.25);else c.copy(t);
+        if(p.rmat)p.rmat.color.copy(c);
+        const e=k>=1?1:k<=0?0:back(k),hh=Math.max(.001,p.h*e),sc=Math.max(.001,p.hs*zoomS*Math.min(1,k*2.5));
+        p.stem.scale.set(zoomS,hh,zoomS);p.head.position.y=hh;p.head.scale.setScalar(sc);
+      }
+    }
+    if(!introDone&&now-t0>350+37*34+620)introDone=true;
+    const amb=!REDUCE&&now<ambUntil&&(segs.length>0||tgtRing.visible);
+    if(amb&&now-lastAmb>40){lastAmb=now;need=true;}
+    if(moving)need=true;
+    if(!need)return;
+    if(updThread(now))dirty=true;
+    updAmbient(now);
+    R.render(scene,cam);labels();
+    const dt=now-lastT;lastT=now;
+    if(cityReady&&dt<400){slow=dt>52?slow+1:Math.max(0,slow-1);if(slow>9&&pr>1){pr=Math.max(1,pr-.5);R.setPixelRatio(pr);R.setSize(W,H,false);slow=0;dirty=true;}}
+  }
+  let lastAmb=0;
+
+  /* --- gestes --- */
+  const pts=new Map();let g=null,rc=null;
+  const user=()=>{tw=null;ambUntil=performance.now()+6000;if(!touched){touched=true;clearTimeout(introTimer);if(G.onTouch)G.onTouch();}};
+  const xy=e=>({x:e.clientX-rc.left,y:e.clientY-rc.top});
+  cv.addEventListener('pointerdown',e=>{
+    rc=cv.getBoundingClientRect();try{cv.setPointerCapture(e.pointerId);}catch(_){}
+    const p=xy(e);pts.set(e.pointerId,p);user();
+    if(pts.size===1)g={mode:(e.button===2||e.ctrlKey||e.shiftKey)?'rot':'pan',x0:p.x,y0:p.y,t:performance.now(),moved:false,multi:false,a:ground(p.x,p.y),K0:Object.assign({},K)};
+    else if(pts.size===2){const q=[...pts.values()],mxp=(q[0].x+q[1].x)/2,myp=(q[0].y+q[1].y)/2;
+      g={mode:'pinch',moved:true,multi:true,d0:Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)||1,a0:Math.atan2(q[1].y-q[0].y,q[1].x-q[0].x),K0:Object.assign({},K),a:ground(mxp,myp)};}
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId)){
+      if(e.pointerType==='mouse'){rc=cv.getBoundingClientRect();const p=xy(e),id=pick(p.x,p.y);cv.classList.toggle('pt',!!id);if(id!==hoverId){hoverId=id;sync();}}
+      return;
+    }
+    const p=xy(e);pts.set(e.pointerId,p);if(!g)return;
+    if(g.mode==='pinch'&&pts.size>=2){
+      const q=[...pts.values()],mxp=(q[0].x+q[1].x)/2,myp=(q[0].y+q[1].y)/2;
+      K.d=g.K0.d*g.d0/(Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)||1);
+      let da=Math.atan2(q[1].y-q[0].y,q[1].x-q[0].x)-g.a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+      K.az=g.K0.az+da;place();
+      const b=ground(mxp,myp);if(b&&g.a){K.tx+=g.a.x-b.x;K.tz+=g.a.z-b.z;place();}
+    }else if(g.mode==='pan'){
+      if(!g.moved&&Math.hypot(p.x-g.x0,p.y-g.y0)<7)return;g.moved=true;
+      const b=ground(p.x,p.y);if(b&&g.a){K.tx+=g.a.x-b.x;K.tz+=g.a.z-b.z;place();}
+    }else if(g.mode==='rot'){
+      if(!g.moved&&Math.hypot(p.x-g.x0,p.y-g.y0)<5)return;g.moved=true;
+      K.az=g.K0.az-(p.x-g.x0)*.006;K.ph=g.K0.ph-(p.y-g.y0)*.005;place();
+    }
+  });
+  const up=e=>{
+    if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);pts.delete(e.pointerId);
+    if(pts.size===0){const was=g;g=null;if(was&&!was.moved&&!was.multi&&e.type==='pointerup'&&performance.now()-was.t<700&&G.onTap)G.onTap(p.x,p.y,pick(p.x,p.y));}
+    else if(pts.size===1){const q=[...pts.values()][0];g={mode:'pan',x0:q.x,y0:q.y,t:0,moved:true,multi:true,a:ground(q.x,q.y),K0:Object.assign({},K)};}
+  };
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('pointerleave',()=>{if(hoverId){hoverId=null;cv.classList.remove('pt');sync();}});
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('wheel',e=>{
+    e.preventDefault();user();rc=cv.getBoundingClientRect();const p=xy(e),a=ground(p.x,p.y);
+    K.d*=Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.0045);place();
+    const b=ground(p.x,p.y);if(a&&b){K.tx+=a.x-b.x;K.tz+=a.z-b.z;place();}
+  },{passive:false});
+  cv.addEventListener('webglcontextlost',e=>e.preventDefault());
+  cv.addEventListener('webglcontextrestored',()=>{fitShadow(true);dirty=true;});
+  new ResizeObserver(()=>{W=stage.clientWidth;H=stage.clientHeight;if(!W||!H){W=0;return;}R.setSize(W,H,false);place();}).observe(stage);
+  W=stage.clientWidth;H=stage.clientHeight;if(W&&H)R.setSize(W,H,false);else W=0;
+
+  /* --- interface publique --- */
+  const routePts=()=>state.route&&state.route.ids.length?state.route.ids.map(id=>pins[id]):null;
+  G.sync=sync;
+  G.loadCity=loadCity;
+  G.focusLL=(lo,la)=>go({tx:wx(lo),tz:wz(la),d:Math.min(K.d,1.5)},700);
+  G.fitAll=ms=>fitTo(allPts(),ms==null?800:ms);
+  G.fitRoute=ms=>fitTo(routePts()||allPts(),ms==null?900:ms);
+  G.focus=id=>{const p=pins[id];if(p)go({tx:p.x,tz:p.z,d:Math.min(K.d,2.4)},700);};
+  G.setPad=(b,r,t,now)=>{P.b=b;P.r=r;P.t=t;if(now){P.cb=b;P.cr=r;P.ct=t;setProj();}dirty=true;};
+  G.north=()=>{user();go({az:0},600);};
+  G.tilt=()=>{user();go({ph:K.ph<.4?.95:.12},700);};
+  G.groundLL=(sx,sy)=>{const p=ground(sx,sy);return p?{la:OLAT-(p.z*1000+CYM)/KYM,lo:OLON+(p.x*1000+CXM)/KXM}:null;};
+  G.touch=user;G.dbg={K,P,pins,cam,scene,R,go,get tw(){return tw;},get zoomS(){return zoomS;}};
+  // Vue d'attente pendant le chargement, puis l'entrée : les épingles se plantent, la caméra descend sur la journée.
+  G.wide=()=>{K.az=-1.3;K.ph=.62;fitTo(allPts(),0);K.d*=1.15;place();};
+  G.intro=()=>{
+    t0=performance.now();introDone=REDUCE;touched=false;
+    if(REDUCE){K.az=-.5;K.ph=.95;fitTo(routePts()||allPts(),0);return;}
+    sig='';sync();
+    go({d:K.d*.86,az:-.9,ph:.8},2000,easeO);
+    introTimer=setTimeout(()=>{if(!touched)fitTo(routePts()||allPts(),1800,{az:-.5,ph:.95});},1750);
+  };
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
+  measure();place();requestAnimationFrame(frame);
+  return true;
+}
+
+/* ---------- plan ---------- */
+function replan(){
+  const o=S.opt;
+  const ids=M.filter(m=>!(o.skipDone&&S.done.includes(m.id))).map(m=>m.id);
+  PLAN=planDays(ids,{date:o.date,from:o.from,to:o.to,mode:o.mode,lunch:o.lunch!==false},S.dur);
+  if(S.day>=PLAN.length||(PLAN[S.day]&&PLAN[S.day].rest))S.day=Math.max(0,PLAN.findIndex(d=>!d.rest));
+}
+const capz=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const dayLong=d=>new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(d.date);
+const dayShort=d=>new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short'}).format(d);
+const dayNo=i=>{let n=0;for(let k=0;k<=i&&k<PLAN.length;k++)if(!PLAN[k].rest)n++;return n;};
+const frn=x=>String(x).replace('.',',');
+const plur=(n,w)=>n+'\u00A0'+w+(n>1?'s':'');
+function activeRoute(){
+  if(S.run&&!S.run.fin)return {ids:S.run.stops.map(s=>s.id),target:S.run.stops[S.run.splits.length].id,run:true};
+  if(S.tab==='days'||S.tab==='run'){const d=PLAN[S.day];if(d&&d.stops.length)return {ids:d.stops.map(s=>s.id),target:null,run:false};}
+  return null;
+}
+function sync3D(){G.sync({done:new Set(S.done),sel:S.sel,route:activeRoute(),pin:S.pin,minOf:durOf});}
+
+/* ---------- vues ---------- */
+const listFr=a=>a.length>1?a.slice(0,-1).join(', ')+' et '+a[a.length-1]:a[0];
+function closedText(m){
+  if(!m.cl.length)return 'Ouvert tous les jours';
+  if(m.cl.length<3)return 'Fermé le '+m.cl.map(d=>DAYN[d]).join(' et le ');
+  const op=[1,2,3,4,5,6,0].filter(d=>!m.cl.includes(d)).map(d=>DAYN[d]);
+  return 'Ouvert seulement '+(op.length>1?'les ':'le ')+listFr(op);
+}
+const mapsLink=(la,lo)=>'https://www.google.com/maps/dir/?api=1&destination='+la+','+lo+'&travelmode=transit';
+function viewDays(){
+  const o=S.opt,real=PLAN.filter(d=>!d.rest);
+  const n=real.reduce((a,d)=>a+d.stops.length,0),visit=real.reduce((a,d)=>a+d.visit,0),tv=real.reduce((a,d)=>a+d.tv,0);
+  const opts=(a,b,v)=>{let s='';for(let t=a;t<=b;t+=30)s+=`<option value="${t}"${t===v?' selected':''}>${hm(t)}</option>`;return s;};
+  let h=`<p class="lede">${n?`${plur(n,'musée')} en ${plur(real.length,'jour')}. ${Math.round(visit/60)}\u00A0h de visite, ${frn(Math.round(tv/6)/10)}\u00A0h de trajets.`:'Tous les musées sont faits. Beau run.'}</p>
+  <details class="opts"${S.optsOpen?' open':''}><summary><span>Départ ${esc(dayShort(parseISO(o.date)))}, de ${hm(o.from)} à ${hm(o.to)}, ${o.mode==='walk'?'à pied':'en métro'}</span></summary>
+    <div class="grid">
+      <label>Premier jour<input id="o-date" type="date" value="${esc(o.date)}"></label>
+      <label>Début<select id="o-from">${opts(480,720,o.from)}</select></label>
+      <label>Fin<select id="o-to">${opts(900,1260,o.to)}</select></label>
+      <div class="seg wide" role="group" aria-label="Mode de trajet"><button data-a="mode" data-v="metro" aria-pressed="${o.mode==='metro'}">Métro et marche</button><button data-a="mode" data-v="walk" aria-pressed="${o.mode==='walk'}">Tout à pied</button></div>
+      <label class="chk wide"><input id="o-lunch" type="checkbox"${o.lunch!==false?' checked':''}>Prévoir 45 min pour déjeuner</label>
+      <label class="chk wide"><input id="o-skip" type="checkbox"${o.skipDone?' checked':''}>Laisser de côté les musées déjà faits</label>
+    </div></details>
+  <ol class="days">`;
+  PLAN.forEach((d,i)=>{
+    if(d.rest){
+      if(i&&PLAN[i-1].rest)return;
+      let j=i;while(j+1<PLAN.length&&PLAN[j+1].rest)j++;
+      h+=`<li class="day off">${j>i?'Du '+esc(dayLong(d))+' au '+esc(dayLong(PLAN[j])):esc(capz(dayLong(d)))} : aucun des musées restants n'est ouvert.</li>`;return;
+    }
+    const on=i===S.day,names=d.stops.map(s=>BY[s.id].s);
+    h+=`<li class="day${on?' on':''}"><button class="dh" data-a="day" data-i="${i}" aria-expanded="${on}"><span class="dn">${dayNo(i)}</span><span class="dt"><b>${esc(capz(dayLong(d)))}</b><span>${on?`${plur(d.stops.length,'musée')}, de ${hm(d.stops[0].arr)} à ${hm(d.end)}`:esc(names.join(', '))}</span></span></button>`;
+    if(on){
+      h+='<ol class="stops">';
+      d.stops.forEach((s,k)=>{
+        if(k)h+=`<li class="leg">${s.lunch?'Déjeuner, '+s.lunch+'\u00A0min. ':''}${s.tr}\u00A0min de trajet, ${s.en}\u00A0min pour entrer</li>`;
+        h+=`<li class="stop${S.done.includes(s.id)?' isdone':''}"><i></i><button data-a="peek" data-id="${s.id}"><time>${hm(s.arr)}</time><span class="sn">${esc(BY[s.id].s)}</span><span class="sd">${dh(s.dep-s.arr-s.en)}</span></button></li>`;
+      });
+      h+=`</ol><div class="actions"><button class="btn go" data-a="runday" data-i="${i}">Lancer le chrono</button></div>`;
+    }
+    h+='</li>';
+  });
+  return h+'</ol>';
+}
+function viewRun(){
+  const r=S.run;
+  if(r&&r.fin){
+    const total=r.splits[r.splits.length-1],plan=r.stops[r.stops.length-1].pd*60000,pb=S.pb[r.key];
+    return `<div class="hud"><span class="state">Journée terminée</span><div class="final">${fmtMs(total,true)}</div>
+      ${r.newPb?'<span class="record">Nouveau record</span>':''}
+      <p>${plur(r.stops.length,'musée')}. Le plan prévoyait ${fmtMs(plan)}, écart <span class="${total<=plan?'ahead':'late'}">${fmtMs(total-plan)}</span>.${pb&&!r.newPb?' Ton record sur ce parcours : '+fmtMs(pb)+'.':''}</p>
+      <button class="big" data-a="newrun">Choisir une autre journée</button></div>`;
+  }
+  if(r){
+    const k=r.splits.length,cur=r.stops[k];
+    let rows='<li class="head"><span class="nm">Splits</span><span class="r">Plan</span><span class="r">Réel</span><span class="r">Écart</span></li>';
+    r.stops.forEach((s,i)=>{
+      const act=r.splits[i],plan=s.pd*60000;
+      rows+=`<li class="${i===k?'cur':''}"><span class="nm">${esc(BY[s.id].s)}</span><span class="r">${fmtMs(plan)}</span><span class="r">${act!=null?fmtMs(act):'–'}</span><span class="r ${act!=null?(act<=plan?'ahead':'late'):''}">${act!=null?fmtMs(act-plan):''}</span></li>`;
+    });
+    return `<div class="hud"><span class="state">Chrono en cours</span>
+      <div class="clock" id="clk">0:00<small>.0</small></div>
+      <div class="now"><span class="state">Musée ${k+1} sur ${r.stops.length}</span><b>${esc(BY[cur.id].n)}</b><span class="marge" id="marge"></span></div>
+      <button class="big" data-a="split">Musée terminé</button>
+      <ul class="splits">${rows}</ul>
+      <div class="hact"><button data-a="undo"${k?'':' disabled'}>Annuler le dernier split</button><button data-a="abort">Arrêter le chrono</button></div></div>`;
+  }
+  const d=PLAN[S.day];
+  if(!d||d.rest||!d.stops.length)return '<p class="lede">Aucune journée à lancer.</p><p class="note">Tous les musées sont faits, ou aucun n\'est ouvert ce jour-là.</p>';
+  const key=d.stops.map(s=>s.id).sort().join('+');
+  return `<p class="lede">Jour ${dayNo(S.day)}, ${esc(dayLong(d))} : ${plur(d.stops.length,'musée')} en ${dh(d.end-d.stops[0].arr)}.</p>
+    <p class="note">${esc(d.stops.map(s=>BY[s.id].s).join(', '))}.</p>
+    <p class="note">Lance le chrono en arrivant au premier musée, puis touche « Musée terminé » à chaque sortie. Ta marge sur le plan s'affiche en direct.</p>
+    ${S.pb[key]?`<p class="note">Ton record sur ce parcours : <span class="mono">${fmtMs(S.pb[key])}</span></p>`:''}
+    <div class="actions"><button class="btn go" data-a="runday" data-i="${S.day}">Lancer le chrono</button><button class="btn quiet" data-a="tab" data-v="days">Changer de journée</button></div>`;
+}
+function detail(m){
+  const done=S.done.includes(m.id),o=m.o||[600,1080];
+  const arr=m.a.replace(/(\d+)(er|e)/,'$1<sup>$2</sup>');
+  return `<button class="back" data-a="back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Tous les musées</button>
+    <div class="plaque"><span class="arr">${arr} Arr<sup>t</sup></span><h2>${esc(m.n)}</h2></div>
+    <p class="facts"><b>${esc(m.g)}.</b> ${esc(m.tx||'')}${m.solo?' Il occupe une journée entière.':''}</p>
+    ${m.av?`<h3>À voir</h3><ul class="see">${m.av.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>`:''}
+    <dl class="info">
+      ${m.ad?`<dt>Adresse</dt><dd>${esc(m.ad)}, Paris ${esc(m.a)}</dd>`:''}
+      ${m.me?`<dt>Métro</dt><dd>${esc(m.me)}</dd>`:''}
+      <dt>Horaires</dt><dd>${hm(o[0])} à ${hm(o[1])} en général. <span class="${m.ok?'':'warn'}">${esc(closedText(m))}${m.ok?'':', à vérifier'}.</span>${m.note?' <span class="warn">'+esc(m.note)+'</span>':''}</dd>
+      <dt>Entrée</dt><dd>Gratuite. Compte ${entry(m)} min pour entrer.</dd>
+    </dl>
+    <div class="timeset"><span>Temps sur place</span><span class="stepper" role="group" aria-label="Temps sur place"><button data-a="dur" data-id="${m.id}" data-v="-15" aria-label="Retirer 15 minutes">−</button><output>${dh(durOf(m.id))}</output><button data-a="dur" data-id="${m.id}" data-v="15" aria-label="Ajouter 15 minutes">+</button></span></div>
+    <div class="actions"><button class="btn ${done?'ok':'go'}" data-a="done" data-id="${m.id}">${done?'Fait':'Marquer comme fait'}</button><a class="btn" href="${mapsLink(m.la,m.lo)}" target="_blank" rel="noopener">Itinéraire</a></div>
+    <h3>À côté</h3>
+    ${nearest(m,m.id,6,S.opt.mode).map(n=>`<button class="near" data-a="sel" data-id="${n.m.id}"><b>${esc(n.m.n)}</b><span>${n.min} min</span></button>`).join('')}`;
+}
+function monDetail(m){
+  return `<button class="back" data-a="back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Tous les musées</button>
+    <div class="plaque"><span class="arr">${esc(m.y)}</span><h2>${esc(m.n)}</h2></div>
+    <p class="facts"><b>Monument.</b> ${esc(m.tx)}</p>
+    <div class="actions"><a class="btn" href="${mapsLink(m.la,m.lo)}" target="_blank" rel="noopener">Itinéraire</a></div>
+    <h3>Musées à côté</h3>
+    ${nearest(m,null,5,S.opt.mode).map(n=>`<button class="near" data-a="sel" data-id="${n.m.id}"><b>${esc(n.m.n)}</b><span>${n.min} min</span></button>`).join('')}`;
+}
+function viewList(){
+  if(S.mon&&MBY[S.mon])return monDetail(MBY[S.mon]);
+  if(S.sel&&BY[S.sel])return detail(BY[S.sel]);
+  return `<div class="find"><input id="q" type="search" placeholder="Chercher un musée" value="${esc(S.q)}" aria-label="Chercher un musée">
+    <div class="seg" role="group" aria-label="Filtre">${[['all','Tous'],['todo','À faire'],['done','Faits']].map(x=>`<button data-a="flt" data-v="${x[0]}" aria-pressed="${S.flt===x[0]}">${x[1]}</button>`).join('')}</div></div>
+    <div class="actions">${S.pin?'<button class="btn quiet" data-a="pinmode">Déplacer ma position</button><button class="btn quiet" data-a="pinclear">Trier par arrondissement</button>':`<button class="btn quiet" data-a="pinmode">${S.pinMode?'Touche la maquette…':'Trier par distance depuis ma position'}</button>`}</div>
+    <p class="note" style="margin-top:12px">Sur la carte, chaque musée est le bâtiment au toit rouge. Son toit passe au vert quand tu l'as fait. Touche le nom d'un monument pour lire sa fiche.</p>
+    <div id="rows"></div>
+    <h3>Monuments dessinés sur la carte</h3>
+    ${MONS.map(m=>`<button class="near" data-a="mon" data-id="${m.id}"><b>${esc(m.n)}</b><span>${esc(m.y)}</span></button>`).join('')}
+    <p class="foot">Les durées de visite, les horaires et les temps de trajet sont des estimations réalistes, pas des garanties : vérifie les horaires avant de partir. Un trajet en métro compte la marche jusqu'à la station, l'attente et la sortie. </p>
+    <p class="foot">Carte : immeubles, rues, Seine et parcs de Paris d'après © les contributeurs d'OpenStreetMap (ODbL) et l'IGN (BD TOPO, Licence Ouverte), via les projets libres tiny-paris, rues-de-paris et paris-master ; voies de la Ville de Paris ; communes d'après l'IGN (france-geojson). Hauteurs exagérées, îlots simplifiés ; la proche banlieue est stylisée, seuls ses contours, ses cours d'eau et ses bois sont réels. Musées et monuments partent de leur vrai plan ; leurs toits, dômes, tours et colonnades sont dessinés de façon évocatrice, sans relevé exact.</p>`;
+}
+function fillRows(){
+  const el=$('#rows');if(!el)return;
+  const q=S.q.trim().toLowerCase(),num=a=>parseInt(a,10);
+  let rows=M.filter(m=>{
+    const d=S.done.includes(m.id);
+    if(S.flt==='todo'&&d)return false;if(S.flt==='done'&&!d)return false;
+    return !q||(m.n+' '+m.s+' '+m.a+' '+m.g).toLowerCase().includes(q);
+  });
+  if(S.pin)rows=rows.map(m=>({m,t:travel(S.pin,m,S.opt.mode)})).sort((a,b)=>a.t-b.t);
+  else rows=rows.sort((a,b)=>num(a.a)-num(b.a)||a.n.localeCompare(b.n,'fr')).map(m=>({m}));
+  el.innerHTML=rows.length?rows.map(({m,t})=>{const d=S.done.includes(m.id);
+    return `<div class="row"><button class="cb" data-a="done" data-id="${m.id}" aria-pressed="${d}" aria-label="Fait : ${esc(m.n)}"></button><button class="rm" data-a="sel" data-id="${m.id}"><b>${esc(m.n)}</b><span>${t!=null?'À '+t+' min, ':''}${m.a}, ${dh(durOf(m.id))} sur place${m.cl.length?', '+closedText(m).toLowerCase():''}</span></button></div>`;}).join(''):'<p class="note" style="padding-top:12px">Aucun musée ne correspond.</p>';
+}
+let lastKey=null;
+function render(){
+  for(const t of ['days','run','list']){const b=$('#t-'+t);b.setAttribute('aria-selected',String(S.tab===t));b.tabIndex=S.tab===t?0:-1;}
+  $('#t-run').classList.toggle('live',!!(S.run&&!S.run.fin));
+  const tb=$('#tb'),key=S.tab+'|'+(S.tab==='list'?S.sel||'':''),keep=key===lastKey?tb.scrollTop:0;lastKey=key;
+  tb.innerHTML=S.tab==='days'?viewDays():S.tab==='run'?viewRun():viewList();
+  if(S.tab==='list'&&!S.sel)fillRows();
+  tb.scrollTop=keep;
+  const n=S.done.length;$('#pn').textContent=n+'/'+M.length;$('#ring').setAttribute('stroke-dashoffset',String(75.4*(1-n/M.length)));
+  toast();sync3D();tick();
+}
+let hintOn=false,noteTxt='',noteT=0;
+function toast(){
+  const el=$('#toast');
+  if(S.pinMode){el.textContent='Touche la maquette là où tu te trouves.';el.hidden=false;}
+  else if(noteTxt){el.textContent=noteTxt;el.hidden=false;}
+  else if(hintOn){el.textContent=cityFailed?'La carte détaillée n\'a pas pu se charger. Les épingles et les parcours fonctionnent quand même.':COARSE?'Glisse pour te déplacer. Pince pour zoomer, pivote avec deux doigts.':'Glisse pour te déplacer, molette pour zoomer, clic droit pour pivoter.';el.hidden=false;}
+  else el.hidden=true;
+}
+
+/* ---------- chrono ---------- */
+let timer=null;
+function tick(){
+  const r=S.run;
+  if(!r||r.fin){if(timer){clearInterval(timer);timer=null;}return;}
+  if(!timer)timer=setInterval(tick,100);
+  const el=$('#clk');if(!el)return;
+  const e=Date.now()-r.t0,s=fmtMs(e,true),i=s.lastIndexOf('.');
+  el.innerHTML=esc(s.slice(0,i))+'<small>'+s.slice(i)+'</small>';
+  const tgt=r.stops[r.splits.length].pd*60000-e,m=$('#marge');
+  if(m){m.className='marge '+(tgt>=0?'ahead':'late');m.textContent=(tgt>=0?'Marge de ':'Retard de ')+fmtMs(Math.abs(tgt))+' sur le plan';}
+}
+function startRun(i){
+  const d=PLAN[i];if(!d||d.rest||!d.stops.length)return;
+  const a0=d.stops[0].arr;
+  S.run={stops:d.stops.map(s=>({id:s.id,pd:s.dep-a0})),t0:Date.now(),splits:[],pre:S.done.slice(),fin:false,key:d.stops.map(s=>s.id).sort().join('+')};
+  S.tab='run';S.sel=null;save();render();G.fitRoute();
+}
+function split(){
+  const r=S.run;if(!r||r.fin)return;
+  const k=r.splits.length;r.splits.push(Date.now()-r.t0);
+  if(!S.done.includes(r.stops[k].id))S.done.push(r.stops[k].id);
+  if(r.splits.length===r.stops.length){
+    r.fin=true;const total=r.splits[r.splits.length-1];
+    if(!S.pb[r.key]||total<S.pb[r.key]){r.newPb=true;S.pb[r.key]=total;}
+  }
+  replan();save();render();
+  if(r.fin)G.fitAll();else G.focus(r.stops[k+1].id);
+}
+function undoSplit(){
+  const r=S.run;if(!r||r.fin||!r.splits.length)return;
+  r.splits.pop();const id=r.stops[r.splits.length].id;
+  if(!r.pre.includes(id))S.done=S.done.filter(x=>x!==id);
+  replan();save();render();G.focus(id);
+}
+
+/* ---------- panneau ---------- */
+const sheet=$('#sheet');let snap='half';
+const appH=()=>$('#app').clientHeight;
+const snapH=n=>n==='peek'?112:n==='full'?Math.max(200,appH()-76):Math.round(appH()*.5);
+function layout(now){
+  if(wide()){sheet.style.height='';G.setPad(0,sheet.offsetWidth,56,now);}
+  else{const h=snapH(snap);sheet.style.height=h+'px';G.setPad(Math.min(h,appH()*.6),0,66,now);}
+}
+function setSnap(n){snap=n;layout();}
+{
+  const grab=$('#grab');let d=null;
+  grab.addEventListener('pointerdown',e=>{if(wide())return;grab.setPointerCapture(e.pointerId);d={y:e.clientY,h:sheet.offsetHeight,moved:false};sheet.classList.add('drag');});
+  grab.addEventListener('pointermove',e=>{if(!d)return;const dy=d.y-e.clientY;if(Math.abs(dy)>5)d.moved=true;if(!d.moved)return;
+    const h=Math.min(appH()-60,Math.max(84,d.h+dy));sheet.style.height=h+'px';G.setPad(Math.min(h,appH()*.6),0,66);});
+  const end=()=>{if(!d)return;sheet.classList.remove('drag');
+    if(!d.moved)setSnap(snap==='half'?'full':'half');
+    else{const h=sheet.offsetHeight;let best='half',bd=1e9;for(const n of ['peek','half','full']){const q=Math.abs(snapH(n)-h);if(q<bd){bd=q;best=n;}}setSnap(best);}
+    d=null;};
+  grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end);
+  grab.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSnap(snap==='half'?'full':'half');}});
+  window.addEventListener('resize',()=>layout());
+}
+
+/* ---------- actions ---------- */
+function selectMon(id){
+  const m=MBY[id];if(!m)return;
+  S.mon=id;S.sel=null;S.pinMode=false;S.tab='list';if(!wide()&&snap==='peek')setSnap('half');
+  render();G.focusLL(m.lo,m.la);
+}
+function select(id){
+  S.sel=id;S.mon=null;S.tab='list';if(!wide()&&snap==='peek')setSnap('half');
+  render();G.focus(id);
+}
+G.onTap=(x,y,id)=>{
+  if(S.pinMode){const p=G.groundLL(x,y);if(p){S.pin=p;S.pinMode=false;S.sel=null;S.tab='list';render();}return;}
+  if(id)select(id);
+};
+G.onTouch=()=>{if(hintOn){hintOn=false;toast();}};
+document.addEventListener('click',e=>{
+  const mo=e.target.closest('[data-mon]');if(mo){selectMon(mo.dataset.mon);return;}
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;
+  if(a==='tab'){S.tab=v;S.mon=null;S.pinMode=false;if(!wide()&&snap==='peek')setSnap('half');render();if(v==='list'&&S.sel)G.focus(S.sel);else if(v==='list')G.fitAll();else G.fitRoute();}
+  else if(a==='sel')select(id);
+  else if(a==='mon')selectMon(id);
+  else if(a==='peek'){S.sel=S.sel===id?null:id;sync3D();if(S.sel)G.focus(id);else G.fitRoute();}
+  else if(a==='back'){S.sel=null;S.mon=null;render();G.fitAll();}
+  else if(a==='done'){S.done=S.done.includes(id)?S.done.filter(x=>x!==id):S.done.concat(id);replan();save();render();}
+  else if(a==='dur'){const c=Math.min(480,Math.max(15,durOf(id)+(+v)));S.dur[id]=c;if(c===BY[id].d)delete S.dur[id];replan();save();render();}
+  else if(a==='pinmode'){S.pinMode=!S.pinMode;if(S.pinMode&&!wide())setSnap('peek');render();}
+  else if(a==='pinclear'){S.pin=null;S.pinMode=false;render();}
+  else if(a==='mode'){S.opt.mode=v;replan();save();render();G.fitRoute();}
+  else if(a==='day'){S.day=+b.dataset.i;S.sel=null;render();G.fitRoute();}
+  else if(a==='runday'){S.day=+b.dataset.i;startRun(S.day);}
+  else if(a==='split')split();
+  else if(a==='undo')undoSplit();
+  else if(a==='abort'){S.run=null;save();render();G.fitRoute();}
+  else if(a==='newrun'){S.run=null;S.tab='days';save();render();G.fitRoute();}
+  else if(a==='flt'){S.flt=v;render();}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;fillRows();}});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='o-date')S.opt.date=t.value||todayISO();
+  else if(t.id==='o-from'){S.opt.from=+t.value;if(S.opt.to-S.opt.from<120)S.opt.to=S.opt.from+120;}
+  else if(t.id==='o-to')S.opt.to=Math.max(+t.value,S.opt.from+120);
+  else if(t.id==='o-skip')S.opt.skipDone=t.checked;
+  else if(t.id==='o-lunch')S.opt.lunch=t.checked;
+  else return;
+  S.day=0;replan();save();render();G.fitRoute();
+});
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('opts'))S.optsOpen=e.target.open;},true);
+$('#b-north').onclick=()=>G.north();
+$('#b-tilt').onclick=()=>G.tilt();
+$('#b-fit').onclick=()=>{if(G.touch)G.touch();if(activeRoute())G.fitRoute();else G.fitAll();};
+
+/* ---------- démarrage ---------- */
+function boot3D(){
+  let ok=false;try{ok=init3D();}catch(e){ok=false;}
+  if(!ok){$('#nogl').hidden=false;$('#ctl').hidden=true;$('#gl').hidden=true;return;}
+  G.ok=true;layout(true);sync3D();G.wide();
+  const ld=$('#loader');ld.hidden=false;
+  const enter=()=>{ld.hidden=true;G.intro();hintOn=true;toast();setTimeout(()=>{if(hintOn){hintOn=false;toast();}},7000);};
+  const t1=performance.now();
+  G.loadCity(f=>{$('#lbar').style.width=Math.round(f*100)+'%';}).then(()=>{G.dbg.loadMs=Math.round(performance.now()-t1);enter();},()=>{cityFailed=true;enter();});
+}
+let cityFailed=false;
+function start(hot){
+  const st=loadStore();
+  S=Object.assign(S,st,hot||{});
+  S.opt=Object.assign({date:todayISO(),from:600,to:1080,mode:'metro',skipDone:true,lunch:true},S.opt||{});
+  if(!S.opt.date||S.opt.date<todayISO())S.opt.date=todayISO();
+  S.done=(S.done||[]).filter(id=>BY[id]);S.dur=S.dur||{};S.pb=S.pb||{};S.pinMode=false;
+  if(!['days','run','list'].includes(S.tab))S.tab='days';
+  if(S.run&&!S.run.fin)S.tab='run';
+  if(S.sel&&!BY[S.sel])S.sel=null;
+  $('#sub').textContent=M.length+' musées gratuits';
+  replan();layout(true);render();
+  if(window.THREE)boot3D();
+  else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=boot3D;s.onerror=boot3D;document.head.appendChild(s);}
+  const snapshot=()=>({tab:S.tab,sel:S.sel,day:S.day,pin:S.pin,done:S.done,dur:S.dur,pb:S.pb,run:S.run,opt:S.opt,style:S.style});
+  if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(snapshot);
+}
+if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);
+else start((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
+</script>
+</body>
+</html>
