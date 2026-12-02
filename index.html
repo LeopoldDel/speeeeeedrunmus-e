@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Speedrun Paris</title>
-<meta name="description" content="Visiter les 40 musées gratuits de Paris en un minimum de jours : carte gravée en 3D, journées de visite réalistes et chrono.">
+<meta name="description" content="Visiter 40 musées de Paris en un minimum de jours : carte gravée en 3D, journées de visite réalistes et chrono.">
 <meta name="theme-color" content="#F2EAD6">
 <meta property="og:title" content="Speedrun Paris">
-<meta property="og:description" content="Les 40 musées gratuits de Paris en un minimum de jours : carte gravée en 3D, journées de visite et chrono.">
+<meta property="og:description" content="40 musées de Paris en un minimum de jours : carte gravée en 3D, journées de visite et chrono.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='6' width='28' height='20' rx='3' fill='%2317408B' stroke='%231F6B4E' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23E23A2E'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -218,13 +218,13 @@ h3{margin:22px 0 2px;font:700 17px/1.2 var(--f-display)}
 <body>
 <div id="app">
   <div id="stage">
-    <canvas id="gl" aria-label="Maquette 3D de Paris et de sa proche banlieue, avec les musées gratuits" role="img"></canvas>
+    <canvas id="gl" aria-label="Maquette 3D de Paris et de sa proche banlieue, avec les 40 musées du parcours" role="img"></canvas>
     <div id="labels" aria-hidden="true"></div>
     <div class="loader" id="loader" hidden>Construction de Paris<i><u id="lbar"></u></i></div>
     <div id="nogl" hidden><p>La maquette 3D ne peut pas s'afficher sur cet appareil. Les journées, le chrono et la liste des musées fonctionnent quand même.</p></div>
   </div>
   <header class="top">
-    <div class="brand"><h1>Speedrun Paris</h1><p id="sub">37 musées gratuits</p><p class="credit">Carte : © OpenStreetMap, IGN</p></div>
+    <div class="brand"><h1>Speedrun Paris</h1><p id="sub">40 musées</p><p class="credit">Carte : © OpenStreetMap, IGN</p></div>
     <div class="prog" aria-live="polite"><svg viewBox="0 0 30 30" aria-hidden="true"><circle class="bg" cx="15" cy="15" r="12"/><circle class="fg" id="ring" cx="15" cy="15" r="12" stroke-dasharray="75.4" stroke-dashoffset="75.4"/></svg><span id="pn">0/37</span></div>
   </header>
   <div class="ctl" id="ctl">
@@ -250,28 +250,28 @@ h3{margin:22px 0 2px;font:700 17px/1.2 var(--f-display)}
 /* ============ LOGIQUE (sans DOM) ============ */
 const KMLAT=111.2, KMLON=73.3;
 // d = durée de visite conseillée, en minutes. cl = jours de fermeture (0 = dimanche). ok = 0 si les jours ou horaires restent à vérifier.
-// o = heures d'ouverture habituelles, en minutes depuis minuit. e = minutes pour entrer (contrôle, vestiaire), calculées si absentes.
+// o = heures d'ouverture habituelles, en minutes depuis minuit. oh = horaires propres à certains jours (0 = dimanche). e = minutes pour entrer (contrôle, vestiaire), calculées si absentes.
 const M=[
  {id:'louvre',n:'Musée du Louvre',s:'Louvre',a:'1er',la:48.86102,lo:2.33585,d:420,cl:[2],ok:1,solo:1,o:[540,1080],e:25,g:'Beaux-arts'},
  {id:'orsay',n:"Musée d'Orsay",s:'Orsay',a:'7e',la:48.85993,lo:2.32654,d:180,cl:[1],ok:1,o:[570,1080],e:20,g:'Beaux-arts'},
  {id:'orangerie',n:"Musée de l'Orangerie",s:'Orangerie',a:'1er',la:48.86377,lo:2.32266,d:75,cl:[2],ok:1,o:[540,1080],e:15,g:'Beaux-arts'},
  {id:'rodin',n:'Musée Rodin',s:'Rodin',a:'7e',la:48.85531,lo:2.31586,d:105,cl:[1],ok:1,o:[600,1110],g:'Beaux-arts'},
- {id:'picasso',n:'Musée Picasso',s:'Picasso',a:'3e',la:48.85985,lo:2.36235,d:105,cl:[1],ok:1,o:[600,1080],g:'Beaux-arts'},
+ {id:'picasso',n:'Musée Picasso',s:'Picasso',a:'3e',la:48.85985,lo:2.36235,d:105,cl:[1],ok:1,o:[570,1080],g:'Beaux-arts'},
  {id:'branly',n:'Musée du quai Branly',s:'Quai Branly',a:'7e',la:48.86076,lo:2.29761,d:135,cl:[1],ok:1,o:[630,1140],g:'Civilisations'},
  {id:'cluny',n:'Musée de Cluny',s:'Cluny',a:'5e',la:48.85059,lo:2.34377,d:90,cl:[1],ok:1,o:[570,1095],g:'Histoire'},
  {id:'guimet',n:'Musée Guimet',s:'Guimet',a:'16e',la:48.86542,lo:2.29358,d:120,cl:[2],ok:1,o:[600,1080],g:'Civilisations'},
  {id:'artsmetiers',n:'Musée des Arts et Métiers',s:'Arts et Métiers',a:'3e',la:48.86682,lo:2.35535,d:120,cl:[1],ok:1,o:[600,1080],g:'Sciences'},
- {id:'ima',n:'Institut du monde arabe',s:'IMA',a:'5e',la:48.84892,lo:2.35715,d:75,cl:[1],ok:1,o:[600,1080],g:'Civilisations'},
- {id:'immigration',n:"Cité nationale de l'histoire de l'immigration",s:'Immigration',a:'12e',la:48.83527,lo:2.40939,d:90,cl:[1],ok:1,o:[600,1050],g:'Histoire'},
+ {id:'ima',n:'Institut du monde arabe',s:'IMA',a:'5e',la:48.84892,lo:2.35715,d:75,cl:[1],ok:1,o:[600,1080],oh:{0:[600,1140],6:[600,1140]},note:"Fermeture pour un an de travaux annoncée à partir de l'été 2027.",g:'Civilisations'},
+ {id:'immigration',n:"Cité nationale de l'histoire de l'immigration",s:'Immigration',a:'12e',la:48.83527,lo:2.40939,d:90,cl:[1],ok:1,o:[600,1050],oh:{0:[600,1140],6:[600,1140]},g:'Histoire'},
  {id:'marine',n:'Musée national de la Marine',s:'Marine',a:'16e',la:48.86111,lo:2.28684,d:105,cl:[2],ok:1,o:[660,1140],g:'Histoire'},
- {id:'musique',n:'Musée de la musique',s:'Musée musique',a:'19e',la:48.8898,lo:2.39394,d:90,cl:[1],ok:0,o:[720,1080],g:'Musique'},
- {id:'mahj',n:"Musée d'Art et d'Histoire du Judaïsme",s:'MAHJ',a:'3e',la:48.86125,lo:2.35554,d:90,cl:[1],ok:1,o:[660,1080],g:'Histoire'},
- {id:'plans',n:'Musée des Plans-Reliefs',s:'Plans-Reliefs',a:'7e',la:48.85595,lo:2.31336,d:45,cl:[],ok:0,o:[600,1080],g:'Histoire'},
+ {id:'musique',n:'Musée de la musique',s:'Musée musique',a:'19e',la:48.8898,lo:2.39394,d:90,cl:[1],ok:1,o:[720,1080],oh:{0:[600,1080],6:[600,1080]},g:'Musique'},
+ {id:'mahj',n:"Musée d'Art et d'Histoire du Judaïsme",s:'MAHJ',a:'3e',la:48.86125,lo:2.35554,d:90,cl:[1],ok:1,o:[660,1080],note:'Fermeture pour travaux annoncée fin 2027.',g:'Histoire'},
+ {id:'plans',n:'Musée des Plans-Reliefs',s:'Plans-Reliefs',a:'7e',la:48.85595,lo:2.31336,d:45,cl:[],ok:1,o:[600,1080],g:'Histoire'},
  {id:'cite',n:"Cité de l'architecture et du patrimoine",s:'Cité archi.',a:'16e',la:48.86297,lo:2.28949,d:105,cl:[2],ok:1,o:[660,1140],g:'Architecture'},
  {id:'artsdeco',n:'Musée des Arts décoratifs',s:'Arts décoratifs',a:'1er',la:48.86325,lo:2.33315,d:120,cl:[1],ok:1,o:[660,1080],g:'Arts décoratifs'},
- {id:'delacroix',n:'Musée Delacroix',s:'Delacroix',a:'6e',la:48.85458,lo:2.33548,d:45,cl:[2],ok:1,o:[570,1050],g:"Maison d'artiste"},
+ {id:'delacroix',n:'Musée Delacroix',s:'Delacroix',a:'6e',la:48.85458,lo:2.33548,d:45,cl:[2],ok:1,o:[720,1050],oh:{0:[600,1050],6:[600,1050]},g:"Maison d'artiste"},
  {id:'moreau',n:'Musée Gustave Moreau',s:'G. Moreau',a:'9e',la:48.87803,lo:2.33452,d:60,cl:[2],ok:1,o:[600,1080],g:"Maison d'artiste"},
- {id:'henner',n:'Musée Henner',s:'Henner',a:'17e',la:48.8828,lo:2.3066,d:45,cl:[2],ok:0,o:[660,1080],g:'Beaux-arts'},
+ {id:'henner',n:'Musée Henner',s:'Henner',a:'17e',la:48.8828,lo:2.3066,d:45,cl:[2],ok:1,o:[660,1080],g:'Beaux-arts'},
  {id:'carnavalet',n:'Musée Carnavalet',s:'Carnavalet',a:'3e',la:48.85734,lo:2.3625,d:150,cl:[1],ok:1,o:[600,1080],g:'Histoire de Paris'},
  {id:'petitpalais',n:'Petit Palais',s:'Petit Palais',a:'8e',la:48.86604,lo:2.31535,d:105,cl:[1],ok:1,o:[600,1080],g:'Beaux-arts'},
  {id:'mam',n:"Musée d'Art moderne de Paris",s:'Art moderne',a:'16e',la:48.86433,lo:2.29785,d:90,cl:[1],ok:1,o:[600,1080],g:'Beaux-arts'},
@@ -285,13 +285,13 @@ const M=[
  {id:'liberation',n:'Musée de la Libération de Paris',s:'Libération',a:'14e',la:48.83409,lo:2.33171,d:75,cl:[1],ok:1,o:[600,1080],g:'Mémoire'},
  {id:'legion',n:"Musée de la Légion d'honneur",s:"Légion d'honneur",a:'7e',la:48.86049,lo:2.32478,d:60,cl:[1,2],ok:1,o:[780,1080],g:'Histoire'},
  {id:'curie',n:'Musée Curie',s:'Curie',a:'5e',la:48.84424,lo:2.34479,d:35,cl:[0,1,2],ok:1,o:[780,1020],g:'Sciences'},
- {id:'fragonard',n:'Musée du Parfum Fragonard',s:'Fragonard',a:'9e',la:48.8712,lo:2.3295,d:35,cl:[],ok:0,o:[540,1080],g:'Parfum'},
+ {id:'fragonard',n:'Musée du Parfum Fragonard',s:'Fragonard',a:'9e',la:48.8712,lo:2.3295,d:35,cl:[],ok:1,o:[540,1080],oh:{0:[540,1020]},g:'Parfum'},
  {id:'shoah',n:'Mémorial de la Shoah',s:'Mémorial Shoah',a:'4e',la:48.85463,lo:2.35604,d:90,cl:[6],ok:1,o:[600,1080],e:15,g:'Mémoire'},
  {id:'prefecture',n:'Musée de la Préfecture de police',s:'Préf. de police',a:'5e',la:48.84941,lo:2.34828,d:45,cl:[0,1,6],ok:1,o:[570,1020],note:'Réservation obligatoire. Ouvert aussi certains samedis.',g:'Histoire'},
- {id:'bible',n:'Musée Bible et Terre Sainte',s:'Bible et Terre Sainte',a:'6e',la:48.84838,lo:2.32969,d:30,cl:[0,1,2,3,4,5],ok:0,o:[900,1080],note:'Réouverture annoncée en 2026 : vérifie qu\'il a bien rouvert et ses horaires.',g:'Archéologie'},
+ {id:'bible',n:'Musée Bible et Terre Sainte',s:'Bible et Terre Sainte',a:'6e',la:48.84838,lo:2.32969,d:30,cl:[0,1,2,3,4,5],ok:0,o:[900,1080],note:"Réouverture annoncée pour 2026 sous le nom de musée archéologique des pays de la Bible : vérifie qu'il a bien rouvert, et ses horaires.",g:'Archéologie'},
  {id:'homme',n:"Musée de l'Homme",s:'Homme',a:'16e',la:48.86198,lo:2.28767,d:105,cl:[2],ok:1,o:[660,1140],g:'Sciences humaines'},
- {id:'armee',n:"Musée de l'Armée",s:'Armée',a:'7e',la:48.85655,lo:2.31222,d:150,cl:[],ok:0,o:[600,1080],e:15,g:'Histoire'},
- {id:'poste',n:'Musée de La Poste',s:'La Poste',a:'15e',la:48.84151,lo:2.3163,d:75,cl:[2],ok:0,o:[660,1080],g:'Histoire'}
+ {id:'armee',n:"Musée de l'Armée",s:'Armée',a:'7e',la:48.85655,lo:2.31222,d:150,cl:[],ok:1,o:[600,1080],e:15,g:'Histoire'},
+ {id:'poste',n:'Musée postal',s:'Musée postal',a:'15e',la:48.84151,lo:2.3163,d:75,cl:[2],ok:1,o:[660,1080],g:'Histoire'}
 ];
 const BY=Object.fromEntries(M.map(m=>[m.id,m]));
 // Fiches : adresse, métro, ce que c'est, ce qu'il faut y voir. Adresses recoupées avec le guide de la Ville de Paris quand le musée y figure.
@@ -335,7 +335,7 @@ fragonard:["3-5, square de l'Opéra-Louis-Jouvet","Opéra (3, 7, 8), Havre - Cau
 shoah:["17, rue Geoffroy-l'Asnier","Saint-Paul (1), Pont Marie (7), Hôtel de Ville (1, 11)","Musée, centre de documentation et lieu de mémoire sur l'histoire des Juifs de France pendant la Seconde Guerre mondiale.",["Le Mur des Noms : 76 000 déportés juifs de France","La crypte","Le Mur des Justes"]],
 prefecture:["4, rue de la Montagne-Sainte-Geneviève","Maubert - Mutualité (10)","Au troisième étage de l'hôtel de police du 5e arrondissement : l'histoire de la police parisienne, du XVIIe siècle à nos jours.",["Les grandes affaires criminelles","Les uniformes et les armes","Les registres d'écrou"]],
 bible:["Institut catholique de Paris, 21, rue d'Assas","Rennes (12), Saint-Placide (4), Saint-Sulpice (4)","Un petit musée d'archéologie de la Terre sainte, de la préhistoire à l'époque byzantine.",["Les céramiques de Palestine","Une jarre de Qumrân","Les lampes à huile"]],
-poste:["34, boulevard de Vaugirard","Montparnasse - Bienvenüe (4, 6, 12, 13), Pasteur (6, 12)","L'histoire de la Poste et du timbre, des messagers à cheval aux facteurs d'aujourd'hui, dans un musée rouvert en 2019 après une rénovation complète.",["Les timbres de France","Les malles-poste et les véhicules","Le courrier par ballon du siège de 1870"]]
+poste:["34, boulevard de Vaugirard","Montparnasse - Bienvenüe (4, 6, 12, 13), Pasteur (6, 12)","L'histoire de la Poste et du timbre, des messagers à cheval aux facteurs d'aujourd'hui, dans un musée rouvert en 2019 après une rénovation complète. En 2026, le musée de La Poste a repris son premier nom : Musée postal.",["Les timbres de France","Les malles-poste et les véhicules","Le courrier par ballon du siège de 1870"]]
 };
 M.forEach(m=>{const f=FX[m.id];if(f){m.ad=f[0];m.me=f[1];m.tx=f[2];m.av=f[3];}});
 // Monuments dessinés sur la carte : année, hauteur du libellé (m), repère, quelques lignes.
@@ -372,11 +372,12 @@ function travel(a,b,mode){
 }
 const entry=m=>m.e||(m.d>=150?20:m.d>=90?12:m.d>=50?8:5);
 const LUNCH=45;
+const hoursOn=(m,wd)=>(wd!=null&&m.oh&&m.oh[wd])||m.o||[600,1080];
 // Déroule une journée : trajet, pause déjeuner vers midi, temps pour entrer, visite. Renvoie null si un musée ne tient pas dans ses horaires.
 function simulate(order,o,dur){
   let t=o.from,prev=null,tv=0,lunched=!o.lunch;const stops=[];
   for(let i=0;i<order.length;i++){
-    const m=BY[order[i]],op=m.o||[600,1080],en=entry(m),du=dur(m.id);
+    const m=BY[order[i]],op=hoursOn(m,o.wd),en=entry(m),du=dur(m.id);
     const tr=prev?travel(prev,m,o.mode):0;
     let lunch=0;
     if(prev&&!lunched&&(t>=735||(t>=690&&t+tr+en+du>840))){lunch=LUNCH;lunched=true;}
@@ -452,7 +453,7 @@ function planDays(ids,o,durOv){
     const wd=date.getDay();
     const avail=rem.filter(id=>!BY[id].cl.includes(wd));
     if(!avail.length){out.push({date,wd,stops:[],rest:true,tv:0,visit:0});continue;}
-    const r=bestDay(avail,o,dur);
+    const r=bestDay(avail,Object.assign({},o,{wd}),dur);
     out.push({date,wd,stops:r.sim.stops,tv:r.sim.tv,end:r.sim.end,visit:r.visit,rest:false});
     rem=rem.filter(id=>!r.route.includes(id));
   }
@@ -471,16 +472,16 @@ function compactDays(out,o,dur){
       for(let i=0;i<j;i++){
         const di=out[i];
         if(di.rest||!di.stops.length||BY[di.stops[0].id].solo||BY[s.id].cl.includes(di.wd))continue;
-        const route=di.stops.map(x=>x.id);
+        const route=di.stops.map(x=>x.id),oi=Object.assign({},o,{wd:di.wd});
         let b=null;
         for(let p=0;p<=route.length;p++){
-          const sim=simulate(route.slice(0,p).concat(s.id,route.slice(p)),o,dur);
+          const sim=simulate(route.slice(0,p).concat(s.id,route.slice(p)),oi,dur);
           if(sim&&(!b||sim.tv<b.tv))b=sim;
         }
         if(b){
           fill(di,b);
           const left=dj.stops.map(x=>x.id).filter(x=>x!==s.id);
-          if(left.length){const ls=simulate(left,o,dur);if(ls)fill(dj,ls);}
+          if(left.length){const ls=simulate(left,Object.assign({},o,{wd:dj.wd}),dur);if(ls)fill(dj,ls);}
           else{dj.stops=[];dj.rest=true;dj.tv=0;dj.visit=0;}
           break;
         }
@@ -1406,6 +1407,13 @@ function sync3D(){G.sync({done:new Set(S.done),sel:S.sel,route:activeRoute(),pin
 
 /* ---------- vues ---------- */
 const listFr=a=>a.length>1?a.slice(0,-1).join(', ')+' et '+a[a.length-1]:a[0];
+function hoursText(m){
+  const f=x=>hm(x[0])+' à '+hm(x[1]),o=m.o||[600,1080];
+  if(!m.oh)return f(o)+' en général';
+  const ks=Object.keys(m.oh).map(Number),same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+  if(ks.length===2&&m.oh[0]&&m.oh[6]&&same(m.oh[0],m.oh[6]))return f(o)+' en semaine, '+f(m.oh[6])+' le week-end';
+  return f(o)+', le '+ks.map(k=>DAYN[k]+' '+f(m.oh[k])).join(', le ');
+}
 function closedText(m){
   if(!m.cl.length)return 'Ouvert tous les jours';
   if(m.cl.length<3)return 'Fermé le '+m.cl.map(d=>DAYN[d]).join(' et le ');
@@ -1490,8 +1498,8 @@ function detail(m){
     <dl class="info">
       ${m.ad?`<dt>Adresse</dt><dd>${esc(m.ad)}, Paris ${esc(m.a)}</dd>`:''}
       ${m.me?`<dt>Métro</dt><dd>${esc(m.me)}</dd>`:''}
-      <dt>Horaires</dt><dd>${hm(o[0])} à ${hm(o[1])} en général. <span class="${m.ok?'':'warn'}">${esc(closedText(m))}${m.ok?'':', à vérifier'}.</span>${m.note?' <span class="warn">'+esc(m.note)+'</span>':''}</dd>
-      <dt>Entrée</dt><dd>Gratuite. Compte ${entry(m)} min pour entrer.</dd>
+      <dt>Horaires</dt><dd>${hoursText(m)}. <span class="${m.ok?'':'warn'}">${esc(closedText(m))}${m.ok?'':', à vérifier'}.</span>${m.note?' <span class="warn">'+esc(m.note)+'</span>':''}</dd>
+      <dt>Entrée</dt><dd>Compte ${entry(m)} min pour entrer.</dd>
     </dl>
     <div class="timeset"><span>Temps sur place</span><span class="stepper" role="group" aria-label="Temps sur place"><button data-a="dur" data-id="${m.id}" data-v="-15" aria-label="Retirer 15 minutes">−</button><output>${dh(durOf(m.id))}</output><button data-a="dur" data-id="${m.id}" data-v="15" aria-label="Ajouter 15 minutes">+</button></span></div>
     <div class="actions"><button class="btn ${done?'ok':'go'}" data-a="done" data-id="${m.id}">${done?'Fait':'Marquer comme fait'}</button><a class="btn" href="${mapsLink(m.la,m.lo)}" target="_blank" rel="noopener">Itinéraire</a></div>
@@ -1674,8 +1682,8 @@ function showIntro(){
   const el=$('#intro'),real=PLAN.filter(d=>!d.rest&&d.stops.length),n=S.done.length,left=M.length-n,visit=real.reduce((x,d)=>x+d.visit,0);
   const tally=!left?`Les ${M.length} musées sont faits.`:n?`${n} sur ${M.length} déjà faits. Il reste ${plur(left,'musée')}, en ${plur(real.length,'jour')}.`:`${plur(real.length,'jour')} au programme, ${Math.round(visit/60)}\u00A0h de visite.`;
   el.innerHTML=`<div class="card">
-    <div class="plaque"><span class="arr">${M.length} musées gratuits</span><h2 id="intro-t">Speedrun Paris</h2></div>
-    <p class="goal">L'objectif : visiter les ${M.length} musées gratuits de Paris en un minimum de jours.</p>
+    <div class="plaque"><span class="arr">${M.length} musées</span><h2 id="intro-t">Speedrun Paris</h2></div>
+    <p class="goal">L'objectif : visiter ${M.length} musées de Paris en un minimum de jours.</p>
     <ol>
       <li><i>1</i><span><b>Suis le plan.</b> Le site répartit les musées en journées réalistes, avec les trajets, l'attente à l'entrée et le déjeuner.</span></li>
       <li><i>2</i><span><b>Lance le chrono.</b> Le jour venu, démarre-le au premier musée et valide chaque sortie.</span></li>
@@ -1714,7 +1722,7 @@ function start(hot){
   if(!['days','run','list'].includes(S.tab))S.tab='days';
   if(S.run&&!S.run.fin)S.tab='run';
   if(S.sel&&!BY[S.sel])S.sel=null;
-  $('#sub').textContent=M.length+' musées gratuits';
+  $('#sub').textContent=M.length+' musées';
   replan();layout(true);render();
   if(!(S.run&&!S.run.fin))showIntro();
   if(window.THREE)boot3D();

@@ -1,10 +1,10 @@
 # Speedrun Paris
 
-Une carte gravée de Paris en 3D pour visiter les 40 musées gratuits de la capitale : le site calcule des journées de visite réalistes (trajets, temps d'entrée, déjeuner, jours de fermeture), les trace sur la carte et chronomètre chaque journée.
+Une carte gravée de Paris en 3D pour visiter 40 musées de la capitale : le site calcule des journées de visite réalistes (trajets, temps d'entrée, déjeuner, jours de fermeture), les trace sur la carte et chronomètre chaque journée.
 
 - Carte en 3D dans le style d'un plan ancien : papier, encre, hachures.
 - Musées et monuments dessinés en détail (toits à la Mansart, dômes, tours, colonnades).
-- Une fiche par musée : description, œuvres à voir, adresse, métro, horaires habituels.
+- Une fiche par musée : description, œuvres à voir, adresse, métro, horaires (y compris quand ils changent le week-end).
 - Une fiche pour vingt monuments, ouverte en touchant leur nom sur la carte.
 
 ## Lancer le site
@@ -16,7 +16,7 @@ Le site est statique : `index.html` et `paris.json` suffisent, sans installation
 
 ## Limites à connaître
 
-- Les horaires, durées de visite et temps de trajet sont des estimations : à vérifier avant de partir.
+- Les horaires ont été recoupés en décembre 2026 avec les sites des musées et des offices de tourisme, mais ils changent (jours fériés, travaux, nocturnes) : à revérifier avant de partir. Les durées de visite et les temps de trajet sont des estimations.
 - Les hauteurs sont exagérées et les îlots simplifiés ; la proche banlieue est stylisée.
 - Musées et monuments partent de leur vrai plan, mais leurs toits, dômes et colonnades sont dessinés de façon évocatrice, sans relevé exact.
 
