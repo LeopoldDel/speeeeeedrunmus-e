@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Speedrun Paris</title>
+<title>Speedrun Musée Paris</title>
 <meta name="description" content="Visiter 40 musées de Paris en un minimum de jours : carte gravée en 3D, journées de visite réalistes et chrono.">
 <meta name="theme-color" content="#F2EAD6">
-<meta property="og:title" content="Speedrun Paris">
+<meta property="og:title" content="Speedrun Musée Paris">
 <meta property="og:description" content="40 musées de Paris en un minimum de jours : carte gravée en 3D, journées de visite et chrono.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='6' width='28' height='20' rx='3' fill='%2317408B' stroke='%231F6B4E' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23E23A2E'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,6 +62,7 @@ button:disabled{opacity:.45;cursor:default}
 /* en-tête posé sur le ciel */
 .top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 34px;pointer-events:none;background:linear-gradient(rgba(var(--skyrgb),.97) 0,rgba(var(--skyrgb),.86) 52%,rgba(var(--skyrgb),0));color:var(--on-sky)}
 .brand h1{margin:0;font:800 27px/1 var(--f-display);font-stretch:80%;letter-spacing:-.005em}
+@media(max-width:350px){.brand h1{font-size:21px}}
 .brand p{margin:5px 0 0;font-size:13.5px;line-height:1.2;color:var(--on-sky2);font-weight:500}
 .brand .credit{margin-top:2px;font-size:10.5px}
 .prog{display:flex;align-items:center;gap:8px;font:600 12.5px/1 var(--f-mono);padding-top:3px}
@@ -224,7 +225,7 @@ h3{margin:22px 0 2px;font:700 17px/1.2 var(--f-display)}
     <div id="nogl" hidden><p>La maquette 3D ne peut pas s'afficher sur cet appareil. Les journées, le chrono et la liste des musées fonctionnent quand même.</p></div>
   </div>
   <header class="top">
-    <div class="brand"><h1>Speedrun Paris</h1><p id="sub">40 musées</p><p class="credit">Carte : © OpenStreetMap, IGN</p></div>
+    <div class="brand"><h1>Speedrun Musée Paris</h1><p id="sub">40 musées</p><p class="credit">Carte : © OpenStreetMap, IGN</p></div>
     <div class="prog" aria-live="polite"><svg viewBox="0 0 30 30" aria-hidden="true"><circle class="bg" cx="15" cy="15" r="12"/><circle class="fg" id="ring" cx="15" cy="15" r="12" stroke-dasharray="75.4" stroke-dashoffset="75.4"/></svg><span id="pn">0/37</span></div>
   </header>
   <div class="ctl" id="ctl">
@@ -1682,7 +1683,7 @@ function showIntro(){
   const el=$('#intro'),real=PLAN.filter(d=>!d.rest&&d.stops.length),n=S.done.length,left=M.length-n,visit=real.reduce((x,d)=>x+d.visit,0);
   const tally=!left?`Les ${M.length} musées sont faits.`:n?`${n} sur ${M.length} déjà faits. Il reste ${plur(left,'musée')}, en ${plur(real.length,'jour')}.`:`${plur(real.length,'jour')} au programme, ${Math.round(visit/60)}\u00A0h de visite.`;
   el.innerHTML=`<div class="card">
-    <div class="plaque"><span class="arr">${M.length} musées</span><h2 id="intro-t">Speedrun Paris</h2></div>
+    <div class="plaque"><span class="arr">${M.length} musées</span><h2 id="intro-t">Speedrun Musée Paris</h2></div>
     <p class="goal">L'objectif : visiter ${M.length} musées de Paris en un minimum de jours.</p>
     <ol>
       <li><i>1</i><span><b>Suis le plan.</b> Le site répartit les musées en journées réalistes, avec les trajets, l'attente à l'entrée et le déjeuner.</span></li>

@@ -1,4 +1,4 @@
-# Speedrun Paris
+# Speedrun Musée Paris
 
 Une carte gravée de Paris en 3D pour visiter 40 musées de la capitale : le site calcule des journées de visite réalistes (trajets, temps d'entrée, déjeuner, jours de fermeture), les trace sur la carte et chronomètre chaque journée.
 
