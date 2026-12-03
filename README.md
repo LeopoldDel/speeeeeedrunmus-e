@@ -1,6 +1,6 @@
 # Speedrun Musée Paris
 
-Une carte gravée de Paris en 3D pour visiter 40 musées de la capitale : le site calcule des journées de visite réalistes (trajets, temps d'entrée, déjeuner, jours de fermeture), les trace sur la carte et chronomètre chaque journée.
+Une carte gravée de Paris en 3D pour visiter 43 musées de la capitale : le site calcule des journées de visite réalistes (trajets, temps d'entrée, déjeuner, jours de fermeture), les trace sur la carte et chronomètre chaque journée.
 
 - Carte en 3D dans le style d'un plan ancien : papier, encre, hachures.
 - Musées et monuments dessinés un par un, d'un trait plus fin que le reste de la ville : toits à la Mansart avec lucarnes et cheminées, corniches, portes, dômes, flèches, colonnades, arcs-boutants de Notre-Dame, verrière et horloges d'Orsay, pavillons du Louvre, Grande Arche évidée, groupes sculptés et étoile de l'Arc de triomphe, dômes blancs du Sacré-Cœur.
@@ -34,3 +34,8 @@ Le site est statique : `index.html` et `paris.json` suffisent, sans installation
 - Données reprises des projets libres tiny-paris (Wozacosta), rues-de-paris (VadimLimousin), paris-master (ineedisfr-hash) et france-geojson (gregoiredavid).
 - Rendu : three.js r128 (licence MIT), chargé depuis un CDN.
 - Polices : Bricolage Grotesque et Martian Mono (SIL Open Font License), chargées depuis Google Fonts.
+
+## Réglages communs
+
+Le fichier `reglages.json` contient les durées, horaires et jours de fermeture modifiés depuis le site : tous les visiteurs le chargent.
+Seul le détenteur du code peut le réécrire depuis le site. Le code est un jeton GitHub à accès limité à ce dépôt (droit « Contents : lecture et écriture »).

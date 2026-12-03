@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Speedrun Musée Paris</title>
-<meta name="description" content="Visiter 40 musées de Paris en un minimum de jours : carte gravée en 3D, journées de visite réalistes et chrono.">
+<meta name="description" content="Visiter 43 musées de Paris en un minimum de jours : carte gravée en 3D, journées de visite réalistes et chrono.">
 <meta name="theme-color" content="#F2EAD6">
 <meta property="og:title" content="Speedrun Musée Paris">
-<meta property="og:description" content="40 musées de Paris en un minimum de jours : carte gravée en 3D, journées de visite et chrono.">
+<meta property="og:description" content="43 musées de Paris en un minimum de jours : carte gravée en 3D, journées de visite et chrono.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='6' width='28' height='20' rx='3' fill='%2317408B' stroke='%231F6B4E' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23E23A2E'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -214,18 +214,25 @@ h3{margin:22px 0 2px;font:700 17px/1.2 var(--f-display)}
 .rm b{font-weight:600;line-height:1.25}
 .rm span{font-size:13.5px;line-height:1.3;color:var(--ink-2)}
 .foot{margin:16px 0 0;color:var(--ink-2);font-size:13px;max-width:60ch}
+#adm{position:fixed;inset:0;z-index:99;background:rgba(16,28,48,.55);display:grid;place-items:center;padding:12px}
+.adm-box{background:var(--paper,#fff);border-radius:16px;padding:18px;max-width:340px;width:100%;max-height:92vh;overflow:auto}
+.adm-wide{max-width:900px}.adm-box h2{margin:0 0 8px;font-size:20px}.adm-box input{font:inherit;padding:6px;border:1px solid #B5BFCC;border-radius:8px;max-width:100%}
+.adm-box label{display:block;margin:6px 0 12px}.adm-box table{border-collapse:collapse;font-size:13px;width:100%}.adm-box td,.adm-box th{padding:4px;border-bottom:1px solid #E5E9EF;text-align:left;vertical-align:middle}
+.adm-box td input[type=number]{width:64px}.dch{display:inline-block!important;margin:0 4px 0 0!important;font-size:11px}.adm-act{display:flex;gap:8px;margin-top:12px}
+.adm-act button{font:inherit;padding:9px 14px;border:0;border-radius:10px;background:var(--plaque,#17408B);color:#fff}.adm-act button+button{background:#E5E9EF;color:#222}
+#rgmsg{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:50;background:var(--plaque,#17408B);color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;max-width:90%}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="stage">
-    <canvas id="gl" aria-label="Maquette 3D de Paris et de sa proche banlieue, avec les 40 musées du parcours" role="img"></canvas>
+    <canvas id="gl" aria-label="Maquette 3D de Paris et de sa proche banlieue, avec les 43 musées du parcours" role="img"></canvas>
     <div id="labels" aria-hidden="true"></div>
     <div class="loader" id="loader" hidden>Construction de Paris<i><u id="lbar"></u></i></div>
     <div id="nogl" hidden><p>La maquette 3D ne peut pas s'afficher sur cet appareil. Les journées, le chrono et la liste des musées fonctionnent quand même.</p></div>
   </div>
   <header class="top">
-    <div class="brand"><h1>Speedrun Musée Paris</h1><p id="sub">40 musées</p><p class="credit">Carte : © OpenStreetMap, IGN</p></div>
+    <div class="brand"><h1>Speedrun Musée Paris</h1><p id="sub">43 musées</p><p class="credit">Carte : © OpenStreetMap, IGN</p></div>
     <div class="prog" aria-live="polite"><svg viewBox="0 0 30 30" aria-hidden="true"><circle class="bg" cx="15" cy="15" r="12"/><circle class="fg" id="ring" cx="15" cy="15" r="12" stroke-dasharray="75.4" stroke-dashoffset="75.4"/></svg><span id="pn">0/37</span></div>
   </header>
   <div class="ctl" id="ctl">
@@ -292,11 +299,17 @@ const M=[
  {id:'bible',n:'Musée Bible et Terre Sainte',s:'Bible et Terre Sainte',a:'6e',la:48.84838,lo:2.32969,d:30,cl:[0,1,2,3,4,5],ok:0,o:[900,1080],note:"Réouverture annoncée pour 2026 sous le nom de musée archéologique des pays de la Bible : vérifie qu'il a bien rouvert, et ses horaires.",g:'Archéologie'},
  {id:'homme',n:"Musée de l'Homme",s:'Homme',a:'16e',la:48.86198,lo:2.28767,d:105,cl:[2],ok:1,o:[660,1140],g:'Sciences humaines'},
  {id:'armee',n:"Musée de l'Armée",s:'Armée',a:'7e',la:48.85655,lo:2.31222,d:150,cl:[],ok:1,o:[600,1080],e:15,g:'Histoire'},
- {id:'poste',n:'Musée postal',s:'Musée postal',a:'15e',la:48.84151,lo:2.3163,d:75,cl:[2],ok:1,o:[660,1080],g:'Histoire'}
+ {id:'poste',n:'Musée postal',s:'Musée postal',a:'15e',la:48.84151,lo:2.3163,d:75,cl:[2],ok:1,o:[660,1080],g:'Histoire'},
+ {id:'monnaie',n:'Musée de la Monnaie de Paris',s:'Monnaie de Paris',a:'6e',la:48.85662,lo:2.33916,d:75,cl:[1],ok:1,o:[660,1080],g:'Histoire'},
+ {id:'evolution',n:"Grande Galerie de l'Évolution",s:"Galerie de l'Évolution",a:'5e',la:48.84225,lo:2.35626,d:90,cl:[2],ok:1,o:[600,1080],g:'Sciences'},
+ {id:'archives',n:'Musée des Archives nationales',s:'Archives nationales',a:'3e',la:48.86006,lo:2.35848,d:45,cl:[2],ok:1,o:[600,1050],oh:{0:[840,1050],6:[840,1050]},g:'Histoire'},
 ];
 const BY=Object.fromEntries(M.map(m=>[m.id,m]));
 // Fiches : adresse, métro, ce que c'est, ce qu'il faut y voir. Adresses recoupées avec le guide de la Ville de Paris quand le musée y figure.
 const FX={
+monnaie:["11, quai de Conti","Pont Neuf (7)","L'hôtel de la Monnaie, sur la Seine : la dernière usine encore en activité au cœur de Paris, où l'on frappe toujours médailles et monnaies.",["Les ateliers vus depuis le parcours","Les balanciers et presses anciennes","Le grand escalier et les salons sur le quai"]],
+evolution:["36, rue Geoffroy-Saint-Hilaire, Jardin des Plantes","Censier - Daubenton (7), Gare d'Austerlitz (5, 10)","La grande nef du Muséum, sous sa verrière de 1889, et sa caravane d'animaux naturalisés.",["La caravane africaine au rez-de-chaussée","La salle des espèces menacées et disparues","La baleine et le récif"]],
+archives:["60, rue des Francs-Bourgeois","Rambuteau (11), Hôtel de Ville (1, 11)","Les salons princiers de l'hôtel de Soubise, décors rocaille intacts, et les grands documents de l'histoire de France.",["Le salon ovale de la princesse","La chambre du prince","La cour d'honneur en fer à cheval"]],
 louvre:["Rue de Rivoli, entrée par la pyramide","Palais Royal - Musée du Louvre (1, 7)","L'ancien palais des rois de France, devenu le plus grand musée du monde : antiquités, sculptures et peintures jusqu'au milieu du XIXe siècle.",["La Joconde et Les Noces de Cana","La Victoire de Samothrace et la Vénus de Milo","Les appartements Napoléon III","Le Louvre médiéval, sous la cour Carrée"]],
 orsay:["Esplanade Valéry-Giscard-d'Estaing (1, rue de la Légion-d'Honneur)","Solférino (12), Musée d'Orsay (RER C)","Une gare de 1900 transformée en musée de l'art de 1848 à 1914, avec la plus riche collection impressionniste au monde.",["Le Déjeuner sur l'herbe et Olympia, de Manet","Les Van Gogh, dont La Nuit étoilée sur le Rhône","Le Bal du moulin de la Galette, de Renoir","La grande horloge, avec vue sur la Seine"]],
 orangerie:["Jardin des Tuileries, côté place de la Concorde","Concorde (1, 8, 12)","Monet a conçu lui-même les deux salles ovales où sont installés ses Nymphéas. Au sous-sol, la collection Walter-Guillaume.",["Les huit panneaux des Nymphéas","Les Cézanne et les Renoir","Le Douanier Rousseau, Modigliani, Soutine"]],
@@ -1785,6 +1798,52 @@ function toast(){
   else el.hidden=true;
 }
 
+
+/* ---------- réglages communs (admin) ---------- */
+// Les réglages vivent dans reglages.json, dans le dépôt GitHub du site. Tous les visiteurs les lisent au chargement.
+// Seul celui qui a le code (un jeton GitHub limité à ce dépôt) peut les réécrire.
+const REPO='LeopoldDel/speeeeeedrunmus-e',RFILE='reglages.json';
+let RG={m:{},msg:''};
+function applyRG(){for(const [id,v] of Object.entries(RG.m||{})){const m=BY[id];if(!m)continue;for(const k of ['d','o','oh','cl','ok','n','s','note'])if(v[k]!==undefined)m[k]=v[k];}}
+async function loadRG(){try{let r;try{r=await fetch(`https://raw.githubusercontent.com/${REPO}/main/${RFILE}?t=`+Date.now(),{cache:'no-store'});}catch(_){}if(!r||!r.ok)r=await fetch(RFILE+'?t='+Date.now(),{cache:'no-store'});if(r.ok){RG=Object.assign({m:{},msg:''},await r.json());applyRG();}}catch(e){}}
+let ADM={tok:null,taps:[]};
+function adminTap(){const t=performance.now();ADM.taps=ADM.taps.filter(x=>t-x<2500);ADM.taps.push(t);if(ADM.taps.length>=3){ADM.taps=[];openAdmin();}}
+const ahm=v=>{v=+v;return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0');},mh=t=>{const p=String(t).split(':');return (+p[0])*60+(+p[1]||0);};
+function openAdmin(){
+  let el=document.getElementById('adm');if(el)el.remove();el=document.createElement('div');el.id='adm';
+  el.innerHTML=ADM.tok?admForm():`<div class="adm-box"><h2>Accès réservé</h2><p>Entre le code.</p><input id="admcode" type="password" autocomplete="off"><div class="adm-act"><button data-x="in">Entrer</button><button data-x="close">Fermer</button></div><p id="admerr"></p></div>`;
+  document.body.appendChild(el);el.addEventListener('click',admClick);
+}
+function admForm(){
+  const days=['dim','lun','mar','mer','jeu','ven','sam'];
+  return `<div class="adm-box adm-wide"><h2>Réglages pour tous les visiteurs</h2>
+  <label>Message affiché en haut du site<input id="adm-msg" value="${(RG.msg||'').replace(/"/g,'&quot;')}"></label>
+  <table><thead><tr><th>Musée</th><th>Durée (min)</th><th>Ouverture</th><th>Fermeture</th><th>Fermé le</th><th>Visible</th></tr></thead><tbody>
+  ${M.map(m=>`<tr data-id="${m.id}"><td>${m.s||m.n}</td><td><input type="number" min="15" max="480" step="5" value="${m.d}" data-k="d"></td>
+  <td><input type="time" value="${ahm((m.o||[600,1080])[0])}" data-k="o0"></td><td><input type="time" value="${ahm((m.o||[600,1080])[1])}" data-k="o1"></td>
+  <td>${days.map((d,i)=>`<label class="dch"><input type="checkbox" data-k="cl" value="${i}"${(m.cl||[]).includes(i)?' checked':''}>${d}</label>`).join('')}</td>
+  <td><input type="checkbox" data-k="ok"${m.ok?' checked':''}></td></tr>`).join('')}</tbody></table>
+  <div class="adm-act"><button data-x="save">Enregistrer pour tout le monde</button><button data-x="close">Fermer</button></div><p id="admerr"></p></div>`;
+}
+async function admClick(e){
+  const x=e.target.dataset&&e.target.dataset.x;if(!x)return;
+  const err=t=>{const p=document.getElementById('admerr');if(p)p.textContent=t;};
+  if(x==='close'){document.getElementById('adm').remove();return;}
+  if(x==='in'){const c=document.getElementById('admcode').value.trim();err('Vérification…');
+    try{const r=await fetch(`https://api.github.com/repos/${REPO}`,{headers:{Authorization:'Bearer '+c}});const j=await r.json();
+      if(r.ok&&j.permissions&&j.permissions.push){ADM.tok=c;openAdmin();}else err('Code refusé.');}catch(_){err('Pas de connexion.');}return;}
+  if(x==='save'){err('Enregistrement…');
+    const nm={};for(const tr of document.querySelectorAll('#adm tr[data-id]')){const id=tr.dataset.id,q=k=>tr.querySelector(`[data-k="${k}"]`);
+      nm[id]={d:Math.max(15,+q('d').value||BY[id].d),o:[mh(q('o0').value),mh(q('o1').value)],cl:[...tr.querySelectorAll('[data-k="cl"]:checked')].map(c=>+c.value),ok:q('ok').checked?1:0};}
+    const body={m:nm,msg:document.getElementById('adm-msg').value.trim(),maj:new Date().toISOString()};
+    try{const H={Authorization:'Bearer '+ADM.tok,Accept:'application/vnd.github+json'};const txt=btoa(unescape(encodeURIComponent(JSON.stringify(body,null,1))));
+      for(const br of ['main','gh-pages']){let sha;const g=await fetch(`https://api.github.com/repos/${REPO}/contents/${RFILE}?ref=${br}`,{headers:H});if(g.ok)sha=(await g.json()).sha;
+        const p=await fetch(`https://api.github.com/repos/${REPO}/contents/${RFILE}`,{method:'PUT',headers:H,body:JSON.stringify({message:'Réglages modifiés depuis le site',content:txt,branch:br,sha})});
+        if(!p.ok)throw new Error(br+' '+p.status);}
+      RG=body;applyRG();replan();save();render();showMsg();err('Enregistré. Les visiteurs le verront d\'ici une minute ou deux.');}catch(z){err('Échec : '+z.message);}}
+}
+function showMsg(){let b=document.getElementById('rgmsg');if(!RG.msg){if(b)b.remove();return;}if(!b){b=document.createElement('div');b.id='rgmsg';document.body.appendChild(b);}b.textContent=RG.msg;}
+
 /* ---------- chrono ---------- */
 let timer=null;
 function tick(){
@@ -1846,6 +1905,7 @@ function setSnap(n){snap=n;layout();}
 
 /* ---------- actions ---------- */
 function selectMon(id){
+  if(id==='eiffel')adminTap();
   const m=MBY[id];if(!m)return;
   S.mon=id;S.sel=null;S.pinMode=false;S.tab='list';if(!wide()&&snap==='peek')setSnap('half');
   render();G.focusLL(m.lo,m.la,G.VD&&G.VD[id],id);
@@ -1943,6 +2003,7 @@ function start(hot){
   S.opt=Object.assign({date:todayISO(),from:600,to:1080,mode:'metro',skipDone:true,lunch:true},S.opt||{});
   if(!S.opt.date||S.opt.date<todayISO())S.opt.date=todayISO();
   {const n=new Date();if(S.opt.date===todayISO()&&n.getHours()*60+n.getMinutes()>S.opt.to-120&&!(S.run&&!S.run.fin)){n.setDate(n.getDate()+1);S.opt.date=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());}}
+  loadRG().then(()=>{replan();render();showMsg();});
   S.done=(S.done||[]).filter(id=>BY[id]);S.dur=S.dur||{};S.pb=S.pb||{};S.pinMode=false;
   if(!['days','run','list'].includes(S.tab))S.tab='days';
   if(S.run&&!S.run.fin)S.tab='run';
