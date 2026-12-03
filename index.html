@@ -1811,7 +1811,8 @@ function adminTap(){const t=performance.now();ADM.taps=ADM.taps.filter(x=>t-x<25
 const ahm=v=>{v=+v;return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0');},mh=t=>{const p=String(t).split(':');return (+p[0])*60+(+p[1]||0);};
 function openAdmin(){
   let el=document.getElementById('adm');if(el)el.remove();el=document.createElement('div');el.id='adm';
-  el.innerHTML=ADM.tok?admForm():`<div class="adm-box"><h2>Accès réservé</h2><p>Entre le code.</p><input id="admcode" type="password" autocomplete="off"><div class="adm-act"><button data-x="in">Entrer</button><button data-x="close">Fermer</button></div><p id="admerr"></p></div>`;
+  el.innerHTML=ADM.tok?admForm():RG.k?`<div class="adm-box"><h2>Accès réservé</h2><p>Entre ton code.</p><input id="admcode" type="password" autocomplete="off"><div class="adm-act"><button data-x="in">Entrer</button><button data-x="close">Fermer</button></div><p id="admerr"></p></div>`
+   :`<div class="adm-box"><h2>Première connexion</h2><p>Colle ton jeton GitHub (une seule fois), puis choisis ton code à toi.</p><label>Jeton GitHub<input id="admtok" type="password" autocomplete="off"></label><label>Ton code (6 caractères ou plus)<input id="admnew" type="password" autocomplete="off"></label><div class="adm-act"><button data-x="setup">Valider</button><button data-x="close">Fermer</button></div><p id="admerr"></p></div>`;
   document.body.appendChild(el);el.addEventListener('click',admClick);
 }
 function admForm(){
@@ -1829,19 +1830,25 @@ async function admClick(e){
   const x=e.target.dataset&&e.target.dataset.x;if(!x)return;
   const err=t=>{const p=document.getElementById('admerr');if(p)p.textContent=t;};
   if(x==='close'){document.getElementById('adm').remove();return;}
-  if(x==='in'){const c=document.getElementById('admcode').value.trim();err('Vérification…');
-    try{const r=await fetch(`https://api.github.com/repos/${REPO}`,{headers:{Authorization:'Bearer '+c}});const j=await r.json();
-      if(r.ok&&j.permissions&&j.permissions.push){ADM.tok=c;openAdmin();}else err('Code refusé.');}catch(_){err('Pas de connexion.');}return;}
+  if(x==='in'){err('Vérification…');try{ADM.tok=await unlock(document.getElementById('admcode').value,RG.k);openAdmin();}catch(_){err('Code refusé.');}return;}
+  if(x==='setup'){const t=document.getElementById('admtok').value.trim(),c=document.getElementById('admnew').value;if(c.length<6){err('Code trop court.');return;}err('Vérification du jeton…');
+    try{const r=await fetch(`https://api.github.com/repos/${REPO}`,{headers:{Authorization:'Bearer '+t}});const j=await r.json();
+      if(!(r.ok&&j.permissions&&j.permissions.push)){err('Jeton refusé : il doit donner le droit Contents en écriture sur ce dépôt.');return;}
+      ADM.tok=t;RG.k=await lock(c,t);openAdmin();err('');}catch(_){err('Impossible de joindre GitHub. Utilise le site leopolddel.github.io.');}return;}
   if(x==='save'){err('Enregistrement…');
     const nm={};for(const tr of document.querySelectorAll('#adm tr[data-id]')){const id=tr.dataset.id,q=k=>tr.querySelector(`[data-k="${k}"]`);
       nm[id]={d:Math.max(15,+q('d').value||BY[id].d),o:[mh(q('o0').value),mh(q('o1').value)],cl:[...tr.querySelectorAll('[data-k="cl"]:checked')].map(c=>+c.value),ok:q('ok').checked?1:0};}
-    const body={m:nm,msg:document.getElementById('adm-msg').value.trim(),maj:new Date().toISOString()};
+    const body={m:nm,msg:document.getElementById('adm-msg').value.trim(),maj:new Date().toISOString(),k:RG.k};
     try{const H={Authorization:'Bearer '+ADM.tok,Accept:'application/vnd.github+json'};const txt=btoa(unescape(encodeURIComponent(JSON.stringify(body,null,1))));
       for(const br of ['main','gh-pages']){let sha;const g=await fetch(`https://api.github.com/repos/${REPO}/contents/${RFILE}?ref=${br}`,{headers:H});if(g.ok)sha=(await g.json()).sha;
         const p=await fetch(`https://api.github.com/repos/${REPO}/contents/${RFILE}`,{method:'PUT',headers:H,body:JSON.stringify({message:'Réglages modifiés depuis le site',content:txt,branch:br,sha})});
         if(!p.ok)throw new Error(br+' '+p.status);}
       RG=body;applyRG();replan();save();render();showMsg();err('Enregistré. Les visiteurs le verront d\'ici une minute ou deux.');}catch(z){err('Échec : '+z.message);}}
 }
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),ub64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function kdf(code,salt){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function lock(code,tok){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await kdf(code,salt),new TextEncoder().encode(tok));return [b64(salt),b64(iv),b64(c)].join('.');}
+async function unlock(code,k){const [s,i,c]=k.split('.').map(ub64);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:i},await kdf(code,s),c));}
 function showMsg(){let b=document.getElementById('rgmsg');if(!RG.msg){if(b)b.remove();return;}if(!b){b=document.createElement('div');b.id='rgmsg';document.body.appendChild(b);}b.textContent=RG.msg;}
 
 /* ---------- chrono ---------- */
@@ -1916,6 +1923,7 @@ function select(id){
 }
 G.onTap=(x,y,id)=>{
   if(S.pinMode){const p=G.groundLL(x,y);if(p){S.pin=p;S.pinMode=false;S.sel=null;S.tab='list';render();}return;}
+  if(!id){const q=G.groundLL&&G.groundLL(x,y),e=MBY.eiffel;if(q&&Math.hypot((q.lo-e.lo)*73211,(q.la-e.la)*111319)<350){adminTap();return;}}
   if(id)select(id);
 };
 G.onTouch=()=>{if(hintOn){hintOn=false;toast();}};
