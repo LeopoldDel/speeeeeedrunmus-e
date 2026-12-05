@@ -37,5 +37,6 @@ Le site est statique : `index.html` et `paris.json` suffisent, sans installation
 
 ## Réglages communs
 
-Le fichier `reglages.json` contient les durées, horaires et jours de fermeture modifiés depuis le site : tous les visiteurs le chargent.
-Seul le détenteur du code peut le réécrire depuis le site. Le code est un jeton GitHub à accès limité à ce dépôt (droit « Contents : lecture et écriture »).
+Trois touches rapides sur la tour Eiffel, puis un code secret, ouvrent les réglages : durées, horaires, jours de fermeture, musées retenus et un message affiché à tous.
+Sur le lien Claude du site, ces réglages sont enregistrés dans la base de l'artefact : tous les visiteurs connectés les voient, et seul le propriétaire peut les modifier.
+Ici, sur GitHub, le site lit `reglages.json`.

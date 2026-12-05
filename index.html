@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="artifact-thumbnail" href="thumb.jpg">
 <title>Speedrun Musée Paris</title>
 <meta name="description" content="Visiter 43 musées de Paris en un minimum de jours : carte gravée en 3D, journées de visite réalistes et chrono.">
 <meta name="theme-color" content="#F2EAD6">
@@ -1137,7 +1138,9 @@ function init3D(){
       site(2.31357,48.8639,4.6,[[quad(q=>sq(q[0]*80,q[1]*20.5,5.2,4.6,0,15)).concat(quad(q=>box(q[0]*80,q[1]*20.5,6,6,15,1.1))),W_STONE],[quad(q=>box(q[0]*80,q[1]*20.5,2.6,3.6,16.1,.9)).concat(quad(q=>fig(q[0]*80,q[1]*20.5,17,4.6))),W_GOLD]]);
       // Orsay : la grande verrière de la gare, ses arcs, les deux pavillons d'horloge côté Seine
       mu('orsay',15,F=>{const z0=-F.Sm+26,z1=F.Sp-26,xf=F.Fp,P=z=>[[box(xf-9,z,18,18,32,8),W_PAPER,CL],[mans(xf-9,z,18.8,18.8,40,11,.4),W_SLATE],[box(xf-9,z,8.2,8.2,51,.8),W_STONE],[discX(xf+.25,36.4,z,4.3,.35),W_GOLD],[discX(xf+.5,36.4,z,3.6,.35),W_WHITE]];
-        return [[box(-2,(z0+z1)/2,37,z1-z0,32,5),W_PAPER,CL],[vaultZ(z0,z1,-2,18,37,9),W_GLASS,GL],[Array.from({length:8},(_,i)=>{const z=z0+(z1-z0)*i/7;return vaultZ(z-.45,z+.45,-2,18.6,37,9.6);}),W_SLATE],...P(z0-9),...P(z1+9)];});
+        const arc=[],zc=(z0+z1)/2;let fx=null,fd=1e9;along(F.ring(0,0),[1,0],.92,9.6,(x0,z,ex,ez,ox,oz)=>{if(Math.abs(z-zc)<fd){fd=Math.abs(z-zc);fx=x0;}if(Math.abs(z-zc)>34)return;arc.push(...doorX(x0+ox*.3,z,6.6,13.5,.6));},6);
+        const sta=fx==null?[]:[-15,0,15].map(dz=>fig(fx+.6,zc+dz,32.6,5));
+        return [[arc,'#55605F'],[sta,W_STONE],[[new T.CircleGeometry(1,24,0,Math.PI).scale(17.6,8.8,1).translate(-2,37.05,z1+.35),new T.CircleGeometry(1,24,0,Math.PI).scale(17.6,8.8,1).rotateY(Math.PI).translate(-2,37.05,z0-.35)],W_GLASS],[[0,1].map(i=>[-12,-6,0,6,12].map(dx=>box(-2+dx,i?z1+.45:z0-.45,.35,.25,37,Math.sqrt(Math.max(0,1-(dx/17.6)**2))*8.8))).flat(),W_IRON],[box(-2,(z0+z1)/2,37,z1-z0,32,5),W_PAPER,CL],[vaultZ(z0,z1,-2,18,37,9),W_GLASS,GL],[Array.from({length:8},(_,i)=>{const z=z0+(z1-z0)*i/7;return vaultZ(z-.45,z+.45,-2,18.6,37,9.6);}),W_SLATE],...P(z0-9),...P(z1+9)];});
       // L'Orangerie : la verrière des Nymphéas et les deux péristyles
       mu('orangerie',205,F=>[[vaultZ(-F.Sm+9,F.Sp-9,0,4.6,12,2.6),W_GLASS,GL],[row(-4.6,F.Sp+1.2,4.6,F.Sp+1.2,4,.6,0,8.6).concat(row(-4.6,-F.Sm-1.2,4.6,-F.Sm-1.2,4,.6,0,8.6)),W_STONE],
         [[box(0,F.Sp+.6,12,2.8,8.6,1.4),box(0,-F.Sm-.6,12,2.8,8.6,1.4)],W_STONE],[[gableZ(F.Sp-2,F.Sp+2,0,6.2,10,2.6),gableZ(-F.Sm-2,-F.Sm+2,0,6.2,10,2.6)],W_STONE]]);
@@ -1167,9 +1170,10 @@ function init3D(){
           [box(-27,zc,70,21,20,6),W_PAPER,CL],[gableX(-62,8,zc,10.6,26,7),W_SLATE],...lant(-2,zc,1.8,33,8),[box(5,zc,6,24,20,7),W_PAPER,CL],[gableX(2,8.4,zc,12,27,4.6),W_STONE]];});
       // Petit Palais : le dôme, le porche et sa grille dorée, les colonnades, les coupoles d'angle, le jardin intérieur
       mu('petitpalais',280,(F,m)=>{const x=F.Fp-13,zq=Math.min(F.Sp,F.Sm)-9;if(m.p[0].r[1])decal([court(m,0,1,W_LAWN)]);
-        return [[cyl(x,0,11.5,22,6,20),W_PAPER,CL],[cyl(x,0,12.4,28,1,20),W_STONE],[cup(x,0,11.6,29,12,.85,16),W_SLATE],...lant(x,0,2.2,41,7,W_PAPER,W_GOLD),
+        const cols=[],ent=[],bal=[];along(F.ring(0,0),[1,0],.92,3.3,(x0,z,ex,ez,ox,oz)=>{if(Math.abs(z)<15)return;cols.push(cyl(x0+ox*1.9,z+oz*1.9,.48,1.6,12.2,8));ent.push(obox(x0+ox*1.25,z+oz*1.25,ex,ez,3.35,2.7,13.8,1.9));bal.push(obox(x0+ox*2.3,z+oz*2.3,ex,ez,3.35,.35,15.7,.9));},20);
+        return [[cols,W_STONE],[ent,W_PAPER],[bal,W_STONE],[cyl(x,0,11.5,22,6,20),W_PAPER,CL],[cyl(x,0,12.4,28,1,20),W_STONE],[cup(x,0,11.6,29,12,.85,16),W_SLATE],...lant(x,0,2.2,41,7,W_PAPER,W_GOLD),
           [box(F.Fp+1,0,5,20,0,20),W_PAPER,CL],[vaultX(F.Fp-1.4,F.Fp+3.7,0,8,20,5),W_STONE],[doorX(F.Fp+3.75,0,8.6,15.5,.4),W_GOLD],[steps(F.Fp+3.8,0,22,4,1.4,.55),W_STONE],
-          [row(F.Fp+1,-zq+9,F.Fp+1,-12,9,.75,3,13).concat(row(F.Fp+1,12,F.Fp+1,zq-9,9,.75,3,13)),W_STONE],[[cyl(F.Fp-7,zq,7.5,22,3,14),cyl(F.Fp-7,-zq,7.5,22,3,14)],W_PAPER,CL],[[cup(F.Fp-7,zq,7.6,25,6,1,14),cup(F.Fp-7,-zq,7.6,25,6,1,14)],W_SLATE]];});
+[[cyl(F.Fp-7,zq,7.5,22,3,14),cyl(F.Fp-7,-zq,7.5,22,3,14)],W_PAPER,CL],[[cup(F.Fp-7,zq,7.6,25,6,1,14),cup(F.Fp-7,-zq,7.6,25,6,1,14)],W_SLATE]];});
       // Musée d'Art moderne : le portique du palais de Tokyo
       mu('mam',165,F=>[[Array.from({length:14},(_,i)=>box(-34+i*5,F.Sp+1.6,.9,.9,1,13)),W_WHITE],[box(-1.5,F.Sp+.8,70,3.6,14,1.4),W_WHITE],[box(-1.5,F.Sp+2,72,5.5,0,1),W_STONE]]);
       // Légion d'honneur : la rotonde sur la Seine, ses statues, le portail de la rue de Lille
