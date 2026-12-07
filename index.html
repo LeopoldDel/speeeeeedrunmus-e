@@ -301,9 +301,9 @@ const M=[
  {id:'homme',n:"Musée de l'Homme",s:'Homme',a:'16e',la:48.86198,lo:2.28767,d:105,cl:[2],ok:1,o:[660,1140],g:'Sciences humaines'},
  {id:'armee',n:"Musée de l'Armée",s:'Armée',a:'7e',la:48.85655,lo:2.31222,d:150,cl:[],ok:1,o:[600,1080],e:15,g:'Histoire'},
  {id:'poste',n:'Musée postal',s:'Musée postal',a:'15e',la:48.84151,lo:2.3163,d:75,cl:[2],ok:1,o:[660,1080],g:'Histoire'},
- {id:'monnaie',n:'Musée de la Monnaie de Paris',s:'Monnaie de Paris',a:'6e',la:48.85662,lo:2.33916,d:75,cl:[1],ok:1,o:[660,1080],g:'Histoire'},
- {id:'evolution',n:"Grande Galerie de l'Évolution",s:"Galerie de l'Évolution",a:'5e',la:48.84225,lo:2.35626,d:90,cl:[2],ok:1,o:[600,1080],g:'Sciences'},
- {id:'archives',n:'Musée des Archives nationales',s:'Archives nationales',a:'3e',la:48.86006,lo:2.35848,d:45,cl:[2],ok:1,o:[600,1050],oh:{0:[840,1050],6:[840,1050]},g:'Histoire'},
+ {id:'monnaie',n:'Musée de la Monnaie de Paris',s:'Monnaie de Paris',a:'6e',la:48.8564,lo:2.3385,d:75,cl:[1],ok:1,o:[660,1080],oh:{3:[660,1260]},g:'Histoire'},
+ {id:'evolution',n:"Grande Galerie de l'Évolution",s:"Galerie de l'Évolution",a:'5e',la:48.84211,lo:2.35624,d:90,cl:[2],ok:1,o:[600,1080],g:'Sciences'},
+ {id:'archives',n:'Musée des Archives nationales',s:'Archives nationales',a:'3e',la:48.86035,lo:2.35802,d:45,cl:[2],ok:1,o:[600,1050],oh:{0:[840,1050],6:[840,1050]},g:'Histoire'},
 ];
 const BY=Object.fromEntries(M.map(m=>[m.id,m]));
 // Fiches : adresse, métro, ce que c'est, ce qu'il faut y voir. Adresses recoupées avec le guide de la Ville de Paris quand le musée y figure.
@@ -972,15 +972,16 @@ function init3D(){
       const fine=new T.Group();scene.add(fine);CITY.fine=fine;fine.visible=K.d<3;
       const RISE=[0,3.4,5.2],L=meta.landmarks||{},MO=meta.monuments||{},VD={eiffel:[.075,.396],obelisque:[.075,.04],vendome:[.014,.055],juillet:[.014,.062]};G.VD=VD;const VB={};G.VB=VB;   // demi-largeur et hauteur de chaque monument, pour le cadrer
       // socle : le vrai plan du bâtiment, ses murs et son toit (à la Mansart quand il est fourni, plat sinon)
-      const base=(plist,hOver,sty,wash,flat)=>{
+      const base=(plist,hOver,sty,wash,flat,lift)=>{const yL=(lift||0)*EX*KM;
         const pos=[],wi=[],rp=[],ri=[];let top=0;
         for(let pi=0;pi<plist.length;pi++){
           const pl=plist[pi],hm=(Array.isArray(hOver)?hOver[pi]:hOver)||pl.h,h=hm*EX*KM,rings=[];let n=0;
           for(const r of pl.r){rings.push([n,r.length/2]);n+=r.length/2;}
           const xs=new Float32Array(n),zs=new Float32Array(n),v=pos.length/3;let j=0;
           for(const r of pl.r)for(let k=0;k<r.length;k+=2){xs[j]=r[k]*QK+OX;zs[j]=r[k+1]*QK+OZ;j++;}
-          for(let q=0;q<n;q++)pos.push(xs[q],h,zs[q]);for(let q=0;q<n;q++)pos.push(xs[q],0,zs[q]);
+          for(let q=0;q<n;q++)pos.push(xs[q],h,zs[q]);for(let q=0;q<n;q++)pos.push(xs[q],yL,zs[q]);
           for(const r of rings)for(let q=0;q<r[1];q++){const a=v+r[0]+q,b=v+r[0]+(q+1)%r[1];wi.push(a,a+n,b,b,a+n,b+n);}
+          if(yL>0){const t3=tri(xs,zs,rings);for(let q=0;q<t3.length;q+=3)wi.push(v+n+t3[q],v+n+t3[q+2],v+n+t3[q+1]);}
           const r0=rp.length/3;
           if(pl.rv&&!flat){
             const rv=pl.rv,rt=pl.rt;
@@ -1106,14 +1107,14 @@ function init3D(){
       const at=(id,list)=>{try{const m=MBY[id];if(m)stand(list(),wx(m.lo),wz(m.la),0);}catch(e){console.warn('monument',id,e);}};
 
       /* --- les musées : murs, toits, lucarnes --- */
-      const MU={louvre:{sc:{lu:5.4,ch:21}},orsay:{sc:{lu:6.5,ch:0}},orangerie:{flat:1},rodin:{sc:{ch:11}},picasso:{sc:{ch:12}},branly:{sty:MD,wash:W_TERRA,tr:0},cluny:{sty:GO,wash:W_GOTH,sc:{lu:5.4,ch:14}},guimet:{sc:{ch:0}},
+      const MU={louvre:{sc:{lu:5.4,ch:21}},orsay:{sc:{lu:6.5,ch:0}},orangerie:{flat:1},rodin:{sc:{ch:11}},picasso:{sc:{ch:12}},branly:{sty:MD,wash:W_TERRA,tr:0,lift:10},cluny:{sty:GO,wash:W_GOTH,sc:{lu:5.4,ch:14}},guimet:{sc:{ch:0}},
         artsmetiers:{sty:GO,wash:W_GOTH,h:[22,17],sc:{}},ima:{sty:MD,wash:W_STEEL,tr:0},immigration:{sty:AD,wash:W_WARM},marine:{sty:AD,wash:W_WARM},homme:{sty:AD,wash:W_WARM},cite:{sty:AD,wash:W_WARM},
         musique:{sty:MD,wash:W_WHITE,tr:0},mahj:{sc:{ch:13}},armee:{sc:{lu:5.6,ch:24}},delacroix:{sty:HO,sc:{ch:13}},moreau:{sty:HO,sc:{ch:0}},henner:{sty:HO,wash:W_BRICK,sc:{ch:0}},carnavalet:{h:[15,14],sc:{ch:14}},petitpalais:{sc:{lu:0,ch:0}},
         mam:{sty:AD,wash:W_WHITE},cernuschi:{sc:{ch:13}},cognacq:{sty:HO,sc:{ch:13}},vieromantique:{sty:HO,h:[9],sc:{ch:0,lu:4}},hugo:{wash:W_BRICK,sc:{ch:13}},balzac:{sty:HO,h:[7],sc:{ch:0,lu:5}},bourdelle:{sty:HO,wash:W_BRICK,sc:{lu:0,ch:12}},
-        liberation:{wash:W_STONE},zadkine:{sty:HO,sc:{ch:0,lu:3.5}},fragonard:{sc:{ch:13}},legion:{sc:{ch:0}},curie:{sty:HO,wash:W_BRICK,sc:{ch:0}},shoah:{sty:MD,wash:W_STONE,tr:0},prefecture:{sty:MD,wash:W_STEEL,tr:0},bible:{sty:GO,wash:W_BRICK,sc:{lu:5.2,ch:18}},poste:{sty:MD,wash:W_WARM,tr:0}};
+        liberation:{wash:W_STONE},zadkine:{sty:HO,sc:{ch:0,lu:3.5}},fragonard:{sc:{ch:13}},legion:{sc:{ch:0}},curie:{sty:HO,wash:W_BRICK,sc:{ch:0}},shoah:{sty:MD,wash:W_STONE,tr:0},prefecture:{sty:MD,wash:W_STEEL,tr:0},bible:{sty:GO,wash:W_BRICK,sc:{lu:5.2,ch:18}},poste:{sty:MD,wash:W_WARM,tr:0},monnaie:{sc:{lu:5.2,ch:13}},evolution:{sc:{lu:0,ch:0}},archives:{sc:{lu:4.6,ch:12}}};
       for(const id in meta.museums){
         const m=meta.museums[id],p=pins[id],o=MU[id]||{};if(!p||!m.p.length)continue;
-        const b=base(m.p,o.h,o.sty||CL,o.wash,o.flat);p.rmat=mkM({color:p.hmat.color.clone()},0);put(b,p.rmat);
+        const b=base(m.p,o.h,o.sty||CL,o.wash,o.flat,o.lift);p.rmat=mkM({color:p.hmat.color.clone()},0);put(b,p.rmat);
         p.y0=b.top;p.g.position.y=b.top;
         let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of m.p){const r=q.r[0];for(let k=0;k<r.length;k+=2){const X=r[k]*QK+OX,Z=r[k+1]*QK+OZ;x0=Math.min(x0,X);x1=Math.max(x1,X);z0=Math.min(z0,Z);z1=Math.max(z1,Z);}}
         p.vr=Math.hypot(x1-x0,z1-z0)/2;p.cx=(x0+x1)/2;p.cz=(z0+z1)/2;
@@ -1149,7 +1150,8 @@ function init3D(){
       mu('picasso',225,F=>[[box(.7,-12,1.4,11,0,19),W_PAPER,CL],[gableX(-3,1.5,-12,5.8,19,3),W_STONE]]);
       // Quai Branly : les boîtes de couleur accrochées à la façade nord, la palissade de verre le long du quai
       mu('branly',330,F=>{const bx=[[],[],[]];let i=0;along(F.ring(0,0),[1,0],.5,10,(x,z,ex,ez,ox,oz)=>{const k=i++%3;bx[k].push(obox(x+ox*1.8,z+oz*1.8,ex,ez,4.5+k*1.6,4.6,11+(i%2)*5,5+k*1.5));},14);
-        return [[bx[0],W_RED],[bx[1],W_BRICK],[bx[2],W_OCHRE],[box(F.Fp+26,8,.5,196,0,11),W_GLASS,GL]];});
+        const pil=[];along(F.ring(0,0),null,0,13,(x,z,ex,ez,ox,oz)=>pil.push(cyl(x-ox*5,z-oz*5,.75,0,10.3,8)),6);
+        return [[bx[0],W_RED],[bx[1],W_BRICK],[bx[2],W_OCHRE],[box(F.Fp+26,8,.5,196,0,11),W_GLASS,GL],[pil,W_SHADE]];});
       // Cluny : la tourelle d'escalier et le mur crénelé de la cour
       mu('cluny',190,F=>[[cyl(2.2,-22,2.7,0,22,8),W_GOTH,GO],[cone(2.2,-22,3.4,22,7.5,8),W_SLATE],[obox(9.5,-34.5,-.6,-.8,29,.9,0,6.4),W_GOTH],[Array.from({length:7},(_,i)=>obox(17-i*2.5,-24.5-i*3.33,-.6,-.8,1.6,1,6.4,1.1)),W_GOTH]]);
       // Guimet : la rotonde d'angle et sa coupole
@@ -1179,6 +1181,23 @@ function init3D(){
       // Légion d'honneur : la rotonde sur la Seine, ses statues, le portail de la rue de Lille
       mu('legion',0,F=>{const x=40.5,z=3.5;return [[cyl(x,z,7.6,0,15,20),W_PAPER,CL],[cyl(x,z,8.4,13.2,1.1,20),W_STONE],[cup(x,z,7.4,15,4.6,1.1,16),W_SLATE],[Array.from({length:6},(_,i)=>{const t=(i-2.5)/6*Math.PI;return fig(x+7.9*Math.cos(t),z+7.9*Math.sin(t),14.3,2.4);}),W_STONE],
         [box(-32.5,z,4,12,0,12.5),W_PAPER,CL],[doorX(-34.8,z,4.4,9.6),W_SHADE],[gableX(-35,-30,z,6.4,12.5,2.8),W_STONE],[row(-34.8,z-9,-34.8,z-4,3,.5,0,9).concat(row(-34.8,z+4,-34.8,z+9,3,.5,0,9)),W_STONE],...flag(x-4,z,19.6,6)];});
+      // trois musées ajoutés : un point au milieu de la façade principale, pour y poser l'avant-corps
+      const mid=F=>{const pts=[];along(F.ring(0,0),[1,0],.9,4,(x,z)=>pts.push([x,z]),12);if(!pts.length)return null;const zc=pts.reduce((a,p)=>a+p[1],0)/pts.length;let b=pts[0];for(const p of pts)if(Math.abs(p[1]-zc)<Math.abs(b[1]-zc))b=p;return b;};
+      // Monnaie de Paris : l'avant-corps du quai de Conti, arcades à refends, six colonnes ioniques, l'attique et ses six statues
+      mu('monnaie',345,F=>{const c=mid(F);if(!c)return null;const [fx,zc]=c;
+        return [[box(fx+.8,zc,1.6,27,0,7.4),W_STONE],[[0,1,2,3,4].map(i=>doorX(fx+1.65,zc-8.8+i*4.4,2.8,6)).flat(),W_SHADE],
+          [Array.from({length:6},(_,i)=>cyl(fx+1.5,zc-11+i*4.4,.6,7.4,11.2,10)),W_STONE],[box(fx+1.3,zc,2.6,27,18.6,1.9),W_STONE],[box(fx+.9,zc,1.8,25.4,20.5,3.4),W_PAPER],
+          [Array.from({length:6},(_,i)=>fig(fx+1.4,zc-11+i*4.4,23.9,3.4)),W_STONE]];});
+      // Grande Galerie de l'Évolution : la grande verrière de 1889 posée sur la nef
+      mu('evolution',50,(F,m,top)=>{const W=F.Fp+F.Fm,L=F.Sp+F.Sm,xc=(F.Fp-F.Fm)/2,zc=(F.Sp-F.Sm)/2;
+        return L>=W?[[vaultZ(zc-L/2+14,zc+L/2-14,xc,W/2-11,top,6),W_GLASS,GL],[Array.from({length:7},(_,i)=>{const z=zc-L/2+14+(L-28)*i/6;return vaultZ(z-.35,z+.35,xc,W/2-10.6,top,6.4);}),W_IRON]]
+                   :[[vaultX(xc-W/2+14,xc+W/2-14,zc,L/2-11,top,6),W_GLASS,GL],[Array.from({length:7},(_,i)=>{const x=xc-W/2+14+(W-28)*i/6;return vaultX(x-.35,x+.35,zc,L/2-10.6,top,6.4);}),W_IRON]];});
+      // Archives nationales, hôtel de Soubise : l'avant-corps à colonnes jumelées sur deux niveaux, le fronton, ses statues, la cour d'honneur et sa galerie
+      mu('archives',190,(F,m)=>{const h=m.p[0].r[1]?F.ring(0,1):null;let c=null;
+        if(h){const pts=[];along(h,[-1,0],.9,4,(x,z)=>pts.push([x,z]),12);if(pts.length){const zm=pts.reduce((a,p)=>a+p[1],0)/pts.length;c=pts[0];for(const p of pts)if(Math.abs(p[1]-zm)<Math.abs(c[1]-zm))c=p;}}
+        if(!c)c=mid(F);if(!c)return null;const [fx,zc]=c,pair=(y,hh)=>[-7.5,-4.6,4.6,7.5].flatMap(z=>[cyl(fx+1.3,zc+z-.55,.42,y,hh,8),cyl(fx+1.3,zc+z+.55,.42,y,hh,8)]);
+        return [[pair(0,6.6).concat(pair(7.2,6)),W_STONE],[[box(fx+1.1,zc,2.2,19,6.6,.6),box(fx+1.1,zc,2.2,19,13.2,1.1)],W_STONE],[gableX(fx-.6,fx+2.4,zc,10,14.3,3.6),W_STONE],
+          [[-6,-2,2,6].map(z=>fig(fx+1.4,zc+z,14.3+(Math.abs(z)<3?2.6:1.2),2.6)),W_STONE],[doorX(fx+.3,zc,2.6,5.4),W_SHADE]];});
       // ateliers d'artistes : une verrière posée sur le toit
       for(const id of ['moreau','henner','bourdelle','zadkine','delacroix'])mu(id,0,(F,m,top)=>{const q=pole(F.ring(0,0)),r=Math.min(q[2],7);return r>2.2?[[gableZ(q[1]-r*.62,q[1]+r*.62,q[0],r*.5,top-.3,r*.34),W_GLASS,GL],[box(q[0],q[1],r+.3,r*1.24+.3,top-.5,.35),W_STONE]]:null;});
       mu('carnavalet',250,(F,m)=>{if(m.p[1])decal(m.p[1].r.slice(1).map((_,i)=>court(m,1,i+1,W_LAWN)));return null;});
@@ -1262,7 +1281,7 @@ function init3D(){
       mon('montparnasse',0,206,F=>[[box(0,0,F.Fp*2-8,F.Sp*2-6,206,4),W_DARK,MD],[box(0,0,F.Fp*2-22,F.Sp*2-14,210,3.5),W_SHADE],[cyl(0,0,.6,213.5,14,6),W_SHADE]],{sty:MD,wash:W_DARK,roof:mkM({color:C(W_DARK)},0),vb:0});
       // Le Centre Pompidou : la chenille rouge, les coursives, les poteaux, les gaines de couleur de la rue Beaubourg
       mon('pompidou',280,42,F=>{const z0=-F.Sm+12,z1=F.Sp-12,xf=F.Fp+2.8,n=9,zc=(F.Sp-F.Sm)/2,W=F.Sp+F.Sm,xb=-F.Fm-1.6;return [
-        [tube(V(xf,4,z1),V(xf,39,z0),2.1),W_RED],[[7,14,21,28,35].map(y=>box(F.Fp+1.6,zc,2.6,W-4,y,.7)),W_STEEL],[Array.from({length:14},(_,i)=>cyl(F.Fp+2.9,-F.Sm+3+(W-6)*i/13,.45,0,42,6)),W_STEEL],
+        [(()=>{const e=[],sg=(z1-z0)/5;let z=z1,y=3;for(let i=0;i<5;i++){const zd=z-sg*.68,y2=y+7.2;e.push(tube(V(xf,y,z),V(xf,y2,zd),1.7),tube(V(xf,y2,zd),V(xf,y2,z-sg),1.7));z-=sg;y=y2;}return e;})(),W_RED],[[7,14,21,28,35].map(y=>box(F.Fp+1.6,zc,2.6,W-4,y,.7)),W_STEEL],[Array.from({length:14},(_,i)=>cyl(F.Fp+2.9,-F.Sm+3+(W-6)*i/13,.45,0,42,6)),W_STEEL],
         [Array.from({length:n},(_,i)=>cyl(xb,z0+(z1-z0)*i/(n-1),1.3,0,45,8)),W_BLUE],[Array.from({length:n-1},(_,i)=>cyl(xb,z0+(z1-z0)*(i+.5)/(n-1),.9,0,43,8)),W_GREEN],
         [Array.from({length:4},(_,i)=>box(xb-1,z0+10+(z1-z0-20)*i/3,3,5,0,44)),W_RED],[Array.from({length:5},(_,i)=>cyl(xb-.3,z0+18+(z1-z0-36)*i/4,.6,0,46,6)),W_YELLOW],
         [[box(-8,zc-30,14,22,42,4),box(-8,zc+34,14,18,42,3.4)],W_BLUE],[[cyl(F.Fp+26,z1-6,1.4,0,5,8,1.9),cyl(F.Fp+30,z1-14,1.4,0,5,8,1.9),cyl(F.Fp+22,z1-20,1.4,0,5,8,1.9)],W_WHITE]];},{roof:stoneR,sty:FR,wash:W_STEEL});
@@ -1298,7 +1317,7 @@ function init3D(){
       // La Grande Arche : le cube évidé, le nuage, les marches
       mon('arche',296,0,()=>{const s=new T.Shape([[-54,0],[54,0],[54,110],[-54,110]].map(p=>new T.Vector2(p[0],p[1]))),hl=new T.Path([[-35,8],[35,8],[35,92],[-35,92]].map(p=>new T.Vector2(p[0],p[1])));s.holes.push(hl);
         return [[new T.ExtrudeGeometry(s,{depth:112,bevelEnabled:false}).rotateY(Math.PI/2).translate(-56,0,0),W_WHITE,MD],[new T.SphereGeometry(1,9,5).scale(25,2.4,29).translate(6,27,0),W_GLASS,GL],[box(0,0,112,69.6,91.6,.5),W_SHADE],[[box(0,35.1,112,.5,8,84),box(0,-35.1,112,.5,8,84)],W_STONE,MD],
-          [[cyl(20,-22,.35,8,19,5),cyl(20,22,.35,8,19,5),cyl(-8,-22,.35,8,19,5),cyl(-8,22,.35,8,19,5)],W_STEEL],[Array.from({length:4},(_,i)=>cyl(46,-31+i*1.6,.3,8,84,5)).concat([box(46,-28.6,2.4,6,30,3)]),W_STEEL],[steps(56,0,70,5,2.2,1.6),W_STONE]];},{vb:[296,116]});
+          [[cyl(20,-22,.35,8,19,5),cyl(20,22,.35,8,19,5),cyl(-8,-22,.35,8,19,5),cyl(-8,22,.35,8,19,5)],W_STEEL],[Array.from({length:4},(_,i)=>cyl(46,-31+i*1.6,.3,8,84,5)).concat([box(46,-28.6,2.4,6,30,3)]),W_STEEL],[steps(56,0,70,5,2.2,1.6),W_STONE],[(()=>{const g=[];for(const sz of [-1,1]){for(let y=7;y<110;y+=7)g.push(box(0,sz*54.15,112,.3,y,.35));for(let x=-49;x<56;x+=7)g.push(box(x,sz*54.15,.35,.3,0,110));}for(const sx of [-1,1]){for(let y=7;y<92;y+=7)g.push(box(sx*56.15,44.5,.3,19,y,.35),box(sx*56.15,-44.5,.3,19,y,.35));for(let y=96.5;y<110;y+=4.5)g.push(box(sx*56.15,0,.3,108,y,.35));for(const zz of [41.3,47.7,-41.3,-47.7])g.push(box(sx*56.15,zz,.3,.35,0,92));for(let z=-47;z<48;z+=7)g.push(box(sx*56.15,z,.3,.35,92,18));}return g;})(),'#BFC6CC']];},{vb:[296,116]});
       // Le Lion de Belfort, place Denfert-Rochereau, devant le musée de la Libération : le bronze de Bartholdi sur son socle, tourné vers l'ouest
       site(2.33244,48.83433,270,[[box(0,0,10.5,5,0,1.2),W_STONE],[box(0,0,9,4,1.2,2.4),W_PAPER],[box(0,0,9.5,4.4,3.6,.5),W_STONE],
         [[ball(-.4,5.7,0,3.3,1.55,1.35),ball(2.6,6.9,0,1.55,1.6,1.3),ball(3.7,6.5,0,.8,.75,.7),box(2.9,.75,2.6,.6,4.1,1.1),box(2.9,-.75,2.6,.6,4.1,1.1),ball(-3.4,5,0,1.3,1.1,1.25),tube(V(-4.2,4.6,.5),V(-2.2,4.3,1.5),.22,5)],W_BRONZE]]);
