@@ -290,7 +290,7 @@ const M=[
  {id:'hugo',n:'Maison de Victor Hugo',s:'Victor Hugo',a:'4e',la:48.85467,lo:2.36681,d:50,cl:[1],ok:1,o:[600,1080],g:"Maison d'écrivain"},
  {id:'balzac',n:'Maison de Balzac',s:'Balzac',a:'16e',la:48.85526,lo:2.28095,d:30,cl:[1],ok:1,o:[600,1080],g:"Maison d'écrivain"},
  {id:'bourdelle',n:'Musée Bourdelle',s:'Bourdelle',a:'15e',la:48.84325,lo:2.31865,d:60,cl:[1],ok:1,o:[600,1080],g:'Sculpture'},
- {id:'zadkine',n:'Musée Zadkine',s:'Zadkine',a:'6e',la:48.84299,lo:2.33344,d:35,cl:[1],ok:1,o:[600,1080],g:'Sculpture'},
+ {id:'zadkine',n:'Musée Zadkine',s:'Zadkine',a:'6e',la:48.84271,lo:2.3335,d:35,cl:[1],ok:1,o:[600,1080],g:'Sculpture'},
  {id:'liberation',n:'Musée de la Libération de Paris',s:'Libération',a:'14e',la:48.83409,lo:2.33171,d:75,cl:[1],ok:1,o:[600,1080],g:'Mémoire'},
  {id:'legion',n:"Musée de la Légion d'honneur",s:"Légion d'honneur",a:'7e',la:48.86049,lo:2.32478,d:60,cl:[1,2],ok:1,o:[780,1080],g:'Histoire'},
  {id:'curie',n:'Musée Curie',s:'Curie',a:'5e',la:48.84424,lo:2.34479,d:35,cl:[0,1,2],ok:1,o:[780,1020],g:'Sciences'},
@@ -1170,13 +1170,10 @@ function init3D(){
        site(2.34318,48.850595,22,[[box(2.45,16.7,18.3,14.4,0,11.3),'#8C8172'],[box(2.45,16.7,18.6,14.7,11.3,.5),'#A7A39B'],
          [[].concat(...Array.from({length:7},(_,i)=>[box(-6.85,10.8+i*2,.18,.22,0,11.3),box(11.85,10.8+i*2,.18,.22,0,11.3)]),...Array.from({length:9},(_,i)=>box(-5.5+i*2,9.35,.22,.18,0,11.3))),'#6E6456'],
          [[box(-6.95,15.8,.2,6.4,0,4.2),box(-2.5,9.3,5,.2,3.2,4.6)],'#4D5459']]);}
-      // Palais de Chaillot : les huit statues dorées du parvis, les inscriptions de Paul Valéry en lettres d'or au front des pavillons, les hautes baies des galeries
-      {const P=[-1,7.5,16,24.5];
-       site(2.287754,48.862194,131.6,[[[].concat(P.map(u=>box(u,55.5,1.8,1.8,0,1.6)),P.map(u=>box(u,-51.3,1.8,1.8,0,1.6))),W_STONE],
-         [[].concat(P.map(u=>fig(u,55.5,1.6,4.4)),P.map(u=>fig(u,-51.3,1.6,4.4))),W_GOLD],
-         [[obox(14.3,60.7,.9984,.0565,21.2,.3,24,1.3),obox(10.2,-56.1,1,0,32.5,.3,24,1.3)],W_GOLD]]);
-       ['marine','cite'].forEach(id=>mu(id,131.6,F=>{const w=[],c=F.loc(2.287754,48.862194);
-         along(F.ring(0,0),null,0,5.2,(x,z,ex,ez,ox,oz)=>{const dx=c[0]-x,dz=c[1]-z,d=Math.hypot(dx,dz);if(d<85&&(ox*dx+oz*dz)/d>.75)return;w.push(obox(x+ox*.1,z+oz*.1,ex,ez,2.1,.3,4.5,15.5));},3.5);
+      // Palais de Chaillot (les statues du parvis et les attiques sont dans la recette du musée de l'Homme) : les inscriptions de Paul Valéry en lettres d'or au front des deux pavillons qui bordent le parvis, et les hautes baies des galeries
+      {site(2.287754,48.862194,131.6,[[[obox(4.6,-5.2,.99909,.04266,45,.3,24,1.3),obox(7,-56.81,.99874,.05024,44.5,.3,24,1.3)],W_GOLD]]);
+       ['homme','marine','cite'].forEach(id=>mu(id,131.6,F=>{const w=[],c=F.loc(2.288125,48.86234);
+         along(F.ring(0,0),null,0,5.2,(x,z,ex,ez,ox,oz)=>{const dx=c[0]-x,dz=c[1]-z,d=Math.hypot(dx,dz);if(d<48&&(ox*dx+oz*dz)/d>.75)return;w.push(obox(x+ox*.1,z+oz*.1,ex,ez,2.1,.3,4.5,15.5));},3.5);
          return [[w,'#77716A']];}));}
       // Maison de Victor Hugo, place des Vosges : sur le seul front qui donne sur la place, l'arcade du rez-de-chaussée et ses claveaux de pierre, sous la brique à chaînes de pierre
       mu('hugo',15,F=>{const A=F.loc(2.3660313,48.8548816),B=F.loc(2.3663523,48.8548232),dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),ex=dx/L,ez=dz/L,mx=(A[0]+B[0])/2,mz=(A[1]+B[1])/2;
