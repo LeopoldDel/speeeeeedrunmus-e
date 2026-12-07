@@ -222,6 +222,38 @@ h3{margin:22px 0 2px;font:700 17px/1.2 var(--f-display)}
 .adm-box td input[type=number]{width:64px}.adm-scroll{overflow:auto;max-height:58vh}.dch{display:inline-block!important;margin:0 4px 0 0!important;font-size:11px}.adm-act{display:flex;gap:8px;margin-top:12px}
 .adm-act button{font:inherit;padding:9px 14px;border:0;border-radius:10px;background:var(--plaque,#17408B);color:#fff}.adm-act button+button{background:#E5E9EF;color:#222}
 #rgmsg{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:50;background:var(--plaque,#17408B);color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;max-width:90%}
+
+/* animations du 7 déc. */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes pop{0%{transform:scale(0)}65%{transform:scale(1.28)}100%{transform:scale(1)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sheen{from{background-position:120% 0}to{background-position:-20% 0}}
+@keyframes tick{from{stroke-dashoffset:12}to{stroke-dashoffset:0}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-12px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes bump{0%{transform:none}40%{transform:translateY(-3px);color:var(--plaque)}100%{transform:none}}
+.days.anim>.day{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.stops.draw .stop::before,.stops.draw .leg::before{transform-origin:top;animation:grow .42s cubic-bezier(.3,.7,.3,1) both;animation-delay:calc(var(--k,0)*120ms)}
+.stops.draw .stop i{animation:pop .46s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--k,0)*120ms + 150ms)}
+.stops.draw .stop button,.stops.draw .leg{animation:fadeIn .45s ease both;animation-delay:calc(var(--k,0)*120ms + 90ms)}
+.stop.pop i,.cb.pop{animation:pop .45s cubic-bezier(.3,1.5,.5,1)}
+.lede .ct{display:inline-block;font-variant-numeric:tabular-nums}
+.lede .ct.chg{animation:bump .7s ease}
+.optl{display:flex;align-items:center;gap:9px;margin:-4px 0 14px;font-size:13.5px;line-height:1.3;color:var(--ink-2)}
+.optl i{flex:none;width:15px;height:15px;border-radius:50%;border:2px solid var(--rule);border-top-color:var(--plaque);animation:spin .8s linear infinite}
+.optl.busy span{background:linear-gradient(100deg,var(--ink-2) 0 40%,var(--plaque) 50%,var(--ink-2) 60% 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 1.8s linear infinite}
+.optl svg{flex:none;width:16px;height:16px}
+.optl.new svg{animation:pop .45s cubic-bezier(.3,1.5,.5,1)}
+.optl svg circle{fill:var(--frame)}
+.optl svg path{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:12}
+.optl.new svg path{animation:tick .4s .25s ease-out both}
+.optl.ok{color:var(--frame);font-weight:600}
+.optl.new{animation:fadeIn .4s ease}
+.lede .nw{white-space:nowrap}
+.toast:not([hidden]){animation:toastIn .38s cubic-bezier(.2,.9,.3,1.25)}
+#ring{transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.days.anim>.day,.stops.draw .stop::before,.stops.draw .leg::before,.stops.draw .stop i,.stops.draw .stop button,.stops.draw .leg,.stop.pop i,.cb.pop,.lede .ct.chg,.optl i,.optl.busy span,.optl.new svg,.optl.new svg path,.optl.new,.toast:not([hidden]){animation:none!important}#ring{transition:none}}
 </style>
 </head>
 <body>
@@ -255,7 +287,7 @@ h3{margin:22px 0 2px;font:700 17px/1.2 var(--f-display)}
   </section>
 </div>
 
-<script>
+<script id="logic">
 /* ============ LOGIQUE (sans DOM) ============ */
 const KMLAT=111.2, KMLON=73.3;
 // d = durée de visite conseillée, en minutes. cl = jours de fermeture (0 = dimanche). ok = 0 si les jours ou horaires restent à vérifier.
@@ -504,6 +536,123 @@ function compactDays(out,o,dur){
     }
   }
 }
+// ===== Recherche des meilleures journées =====
+// Part du plan glouton, puis cherche à finir plus tôt (moins de jours), et ensuite à passer moins de temps en trajets,
+// avec exactement les règles de simulate() : horaires du jour, temps pour entrer, pause déjeuner, jours de fermeture.
+// Recherche locale à grand voisinage : on retire quelques musées, on les replace au mieux (le plus contraint d'abord), on garde si c'est mieux.
+// Générateur : rend la main régulièrement (yield null) et annonce chaque meilleur plan trouvé (yield {R,D}).
+function* planSearch(ids,o,durOv,greedy,opt){
+  opt=opt||{};
+  const dur=id=>(durOv&&durOv[id])||BY[id].d,d0=parseISO(o.date);
+  let seed=opt.seed||20261207;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+  const DG=greedy.length,days=[];
+  for(let i=0;i<DG;i++){const date=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+i);days.push({wd:date.getDay(),o:Object.assign({},o,{wd:date.getDay()})});}
+  const memo=new Map(),ch={};ids.forEach((id,k)=>ch[id]=String.fromCharCode(48+k));
+  const sim=(i,r)=>{if(!r.length)return {stops:[],tv:0,end:o.from};let k=i+'|';for(const x of r)k+=ch[x];let s=memo.get(k);if(s===undefined){s=simulate(r,days[i].o,dur);if(memo.size>80000)memo.clear();memo.set(k,s);}return s;};
+  const can=(id,i)=>!BY[id].cl.includes(days[i].wd),solo=id=>!!BY[id].solo;
+  const bestIns=(c,i,R)=>{
+    if(!can(c,i))return null;const r=R[i];
+    if(r.length&&(solo(c)||solo(r[0])))return null;
+    const base=sim(i,r).tv;let b=null;
+    for(let p=0;p<=r.length;p++){const nr=r.slice(0,p).concat(c,r.slice(p)),s=sim(i,nr);if(s&&(!b||s.tv-base<b.d))b={i,d:s.tv-base,nr};}
+    if(b&&!r.length)b.d+=25;
+    return b;
+  };
+  const reinsert=(R,U,D,noise)=>{
+    const opts=new Map(),calc=c=>{const a=[];for(let i=0;i<D;i++){const b=bestIns(c,i,R);if(b)a.push(b);}a.sort((x,y)=>x.d-y.d);opts.set(c,a);};
+    U.forEach(calc);
+    while(U.length){
+      let pick=null,sc=-Infinity;
+      for(const c of U){const a=opts.get(c);if(!a.length)continue;const s=(a.length>1?a[1].d-a[0].d:1e5)+(noise?rnd()*noise:0)+dur(c)*.01;if(s>sc){sc=s;pick=c;}}
+      if(pick==null)break;
+      const b=opts.get(pick)[0];R[b.i]=b.nr;U.splice(U.indexOf(pick),1);
+      for(const c of U){const a=opts.get(c).filter(x=>x.i!==b.i),nb=bestIns(c,b.i,R);if(nb)a.push(nb);a.sort((x,y)=>x.d-y.d);opts.set(c,a);}
+    }
+    return U;
+  };
+  const repair=(R,i,U)=>{while(R[i].length&&!sim(i,R[i]))U.push(R[i].pop());};
+  const twoOpt=(r,i)=>{
+    if(r.length<3)return r;let best=sim(i,r),again=true;if(!best)return r;
+    while(again){again=false;
+      for(let a=0;a<r.length-1;a++)for(let b=a+1;b<r.length;b++){const nr=r.slice(0,a).concat(r.slice(a,b+1).reverse(),r.slice(b+1)),s=sim(i,nr);if(s&&s.tv<best.tv-.5){r=nr;best=s;again=true;}}}
+    return r;};
+  const cost=(R,U)=>{let c=0;for(const u of U)c+=1e4+40*dur(u);for(let i=0;i<R.length;i++)c+=sim(i,R[i]).tv;return c;};
+  const lns=function*(R,U,D,iters,stopWhenPlaced,report){
+    let cur={R:R.map(r=>r.slice()),U:U.slice()};
+    reinsert(cur.R,cur.U,D,0);
+    let cc=cost(cur.R,cur.U),best={R:cur.R.map(r=>r.slice()),U:cur.U.slice(),c:cc},T=30,still=0;
+    for(let it=0;it<iters;it++){
+      if(stopWhenPlaced&&!best.U.length)break;
+      if(late())break;
+      const R2=cur.R.map(r=>r.slice()),U2=cur.U.slice(),all=[];R2.forEach(r=>r.forEach(id=>all.push(id)));
+      if(!all.length)break;
+      const k=Math.min(all.length,2+Math.floor(rnd()*5)),mode=rnd(),rm=new Set();
+      if(mode<.35){while(rm.size<k)rm.add(all[Math.floor(rnd()*all.length)]);}
+      else if(mode<.75){const s=BY[all[Math.floor(rnd()*all.length)]];all.slice().sort((a,b)=>dist(BY[a],s)-dist(BY[b],s)).slice(0,k).forEach(x=>rm.add(x));}
+      else{R2[Math.floor(rnd()*D)].forEach(x=>rm.add(x));if(rnd()<.5)R2[Math.floor(rnd()*D)].forEach(x=>rm.add(x));}
+      const before=R2.map(r=>r.join());
+      for(let i=0;i<R2.length;i++){const n=R2[i].length;R2[i]=R2[i].filter(x=>!rm.has(x));if(R2[i].length!==n)repair(R2,i,U2);}
+      rm.forEach(x=>U2.push(x));
+      reinsert(R2,U2,D,8);
+      for(let i=0;i<D;i++)if(R2[i].length>2&&R2[i].join()!==before[i]){const r=twoOpt(R2[i],i);if(sim(i,r))R2[i]=r;}
+      const c2=cost(R2,U2);
+      still++;
+      if(c2<cc||rnd()<Math.exp((cc-c2)/T)){cur={R:R2,U:U2};cc=c2;
+        if(c2<best.c-.5){best={R:R2.map(r=>r.slice()),U:U2.slice(),c:c2};still=0;if(report&&!best.U.length){yield {R:best.R,D,lb};continue;}}}
+      T=Math.max(.5,T*.993);
+      // bloqué depuis longtemps : on repart du meilleur plan, un peu réchauffé, pour explorer d'autres agencements
+      if(still>700){cur={R:best.R.map(r=>r.slice()),U:best.U.slice()};cc=best.c;T=18;still=0;}
+      if(it%4===3)yield null;
+    }
+    return best;
+  };
+  const late=()=>opt.until&&Date.now()>opt.until;
+  const lb=(()=>{const so=ids.filter(solo),ns=ids.filter(id=>!solo(id));if(!ns.length)return so.length;
+    const tr=(a,b)=>travel(BY[a],BY[b],o.mode),minIn=ns.map(a=>{let m=1e9;for(const b of ids)if(b!==a)m=Math.min(m,tr(b,a));return m;}).sort((x,y)=>x-y);
+    const de=ns.map(id=>dur(id)+entry(BY[id])),need=de.reduce((x,y)=>x+y,0),maxDE=Math.max(...de);let maxTr=0;for(const a of ns)for(const b of ns)if(a!==b)maxTr=Math.max(maxTr,tr(a,b));
+    // le déjeuner compte dans la journée quand on part avant 11 h 30 et qu'aucune visite n'est assez longue pour l'enjamber
+    const C=o.to-o.from-(o.lunch&&o.from<=690&&690+maxTr+maxDE<=o.to-45?LUNCH:0);
+    for(let D=1;D<=ns.length;D++){let t=0;for(let k=0;k<ns.length-D;k++)t+=minIn[k];if(need+t<=D*C)return so.length+D;}
+    return so.length+ns.length;})();
+  let bestR=days.map((d,i)=>greedy[i]?greedy[i].stops.map(s=>s.id):[]),bestD=DG,timedOut=false;
+  // 1) finir plus tôt : on supprime le dernier jour et on replace ses musées ailleurs ; plusieurs essais, chacun repart du meilleur plan
+  for(let t=0;t<(opt.tries||14)&&bestD>lb&&!late();t++){
+    seed=(opt.seed||20261207)+7919*t;
+    for(let D=bestD-1;D>=lb;D--){
+      const U=[];for(let i=D;i<bestR.length;i++)bestR[i].forEach(x=>U.push(x));
+      if(U.some(c=>{for(let i=0;i<D;i++)if(can(c,i))return false;return true;}))break;   // un musée n'ouvre aucun de ces jours
+      const res=yield* lns(bestR.slice(0,D).map(r=>r.slice()),U,D,opt.dayIters||2200,true,false);
+      if(res.U.length)break;
+      bestR=res.R;bestD=D;yield {R:bestR,D:bestD,lb};
+    }
+  }
+  // 2) moins de trajets, à nombre de jours égal
+  // 2) moins de trajets, à nombre de jours égal : plusieurs passes ; chaque nouvelle passe part d'un plan bousculé (un tiers des musées replacés)
+  const tvOf=R=>{let t=0;for(let i=0;i<R.length;i++){const s=sim(i,R[i]);if(!s)return 1e9;t+=s.tv;}return t;};
+  for(let t=0;t<(opt.tvRuns||3)&&!late();t++){
+    seed=(opt.seed||20261207)+104729*(t+1);
+    let R0=bestR.slice(0,bestD).map(r=>r.slice()),U0=[];
+    if(t){const all=[];R0.forEach(r=>r.forEach(x=>all.push(x)));const rm=new Set();while(rm.size<Math.ceil(all.length/3))rm.add(all[Math.floor(rnd()*all.length)]);
+      for(let i=0;i<R0.length;i++){const n=R0[i].length;R0[i]=R0[i].filter(x=>!rm.has(x));if(R0[i].length!==n)repair(R0,i,U0);}rm.forEach(x=>U0.push(x));reinsert(R0,U0,bestD,20);}
+    const fin=yield* lns(R0,U0,bestD,opt.tvIters||2500,false,false);
+    if(!fin.U.length&&tvOf(fin.R)<tvOf(bestR.slice(0,bestD))-.5){bestR=fin.R;yield {R:bestR,D:bestD,lb};}
+  }
+  return {R:bestR.slice(0,bestD),D:bestD,lb,timedOut:late()};
+}
+// un plan au même format que planDays, à partir des musées de chaque jour
+function routesPlan(R,o,durOv){
+  const dur=id=>(durOv&&durOv[id])||BY[id].d,d0=parseISO(o.date),out=[];
+  for(let i=0;i<R.length;i++){
+    const date=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+i),wd=date.getDay(),r=R[i];
+    if(!r.length){out.push({date,wd,stops:[],rest:true,tv:0,visit:0});continue;}
+    const s=simulate(r,Object.assign({},o,{wd}),dur);if(!s)return null;
+    out.push({date,wd,stops:s.stops,tv:s.tv,end:s.end,visit:r.reduce((x,id)=>x+dur(id),0),rest:false});
+  }
+  while(out.length&&(out[out.length-1].rest||!out[out.length-1].stops.length))out.pop();
+  return out;
+}
+// mesure d'un plan : d'abord le nombre de jours, puis les minutes de trajet
+const planCost=P=>P.length*1e5+P.reduce((a,d)=>a+(d.tv||0),0);
 function nearest(from,exclude,n,mode){
   return M.filter(m=>m.id!==exclude).map(m=>({m,km:dist(from,m)*1.3,min:travel(from,m,mode)})).sort((a,b)=>a.km-b.km).slice(0,n);
 }
@@ -625,6 +774,33 @@ function init3D(){
   const segG=new T.CylinderGeometry(.017,.017,1,10).translate(0,.5,0),segM=new T.MeshStandardMaterial({color:0xffffff,roughness:.45,metalness:.1});
   const thread=new T.Group();scene.add(thread);let segs=[],sig='';
   const bead=new T.Mesh(new T.SphereGeometry(.04,16,12),new T.MeshBasicMaterial({color:C('#FFC928')}));bead.visible=false;scene.add(bead);
+  // le fil du parcours : un arc tendu d'une épingle à la suivante, fait de petits tronçons, tracé jambe après jambe
+  const ARC=18,arcM=new T.InstancedMesh(new T.CylinderGeometry(.017,.017,1,8).translate(0,.5,0),segM,ARC*40);arcM.count=0;arcM.frustumCulled=false;thread.add(arcM);
+  const arcO=new T.Object3D(),aP=new T.Vector3(),aQ=new T.Vector3();
+  const arcPt=(s,t,out)=>{const ax=s.a.x,ay=s.a.y0+s.a.h,az=s.a.z,bx=s.b.x,by=s.b.y0+s.b.h,bz=s.b.z,cy=Math.max(ay,by)+Math.hypot(bx-ax,bz-az)*.24,u=1-t;
+    return out.set(u*u*ax+u*t*(ax+bx)+t*t*bx,u*u*ay+2*u*t*cy+t*t*by,u*u*az+u*t*(az+bz)+t*t*bz);};
+  // la comète : une perle dorée et sa traîne qui s'efface
+  const trail=[];for(let i=0;i<7;i++){const m=new T.Mesh(bead.geometry,new T.MeshBasicMaterial({color:C('#FFC928'),transparent:true,opacity:.6*(1-i/7),depthWrite:false}));m.visible=false;scene.add(m);trail.push(m);}
+  // des ondes au sol quand on choisit un musée ou qu'on le termine, et des confettis quand il est fait
+  const ripG=new T.RingGeometry(.15,.168,64).rotateX(-Math.PI/2),rips=[];
+  for(let i=0;i<6;i++){const m=new T.Mesh(ripG,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.visible=false;scene.add(m);rips.push({m,t0:-1e9,p:null});}
+  // une couleur de confetti par maillage (or, vert, rouge, papier, bleu)
+  const confG=new T.PlaneGeometry(.034,.02),confs=['#E3BE5E','#2F7A55','#C8372D','#F4EBD3','#17408B'].map(x=>{const m=new T.InstancedMesh(confG,new T.MeshBasicMaterial({color:C(x),side:T.DoubleSide}),48);m.count=0;m.frustumCulled=false;scene.add(m);return m;});
+  const parts=[],cfO=new T.Object3D();let fxUntil=0,prevDone=null,prevSel=null;
+  const ripple=(p,col,delay)=>{if(REDUCE||!p)return;const r=rips.reduce((a,b)=>a.t0<b.t0?a:b),now=performance.now();r.t0=now+(delay||0);r.p=p;r.m.material.color.copy(col);fxUntil=Math.max(fxUntil,r.t0+1200);dirty=true;};
+  const burst=p=>{if(REDUCE||!p)return;const now=performance.now();
+    for(let i=0;i<40;i++){const a=Math.random()*Math.PI*2,sp=.25+Math.random()*.6;parts.push({p,vx:Math.cos(a)*sp,vy:.6+Math.random()*.8,vz:Math.sin(a)*sp,r:Math.random()*6,w:(Math.random()-.5)*16,t0:now+Math.random()*90,life:1300+Math.random()*800,c:i%confs.length});}
+    while(parts.length>140)parts.shift();p.hs=p.ths*1.9;fxUntil=Math.max(fxUntil,now+2400);dirty=true;};
+  function updFx(now){
+    for(const r of rips){const u=(now-r.t0)/1100;if(!r.p||u<0||u>1){r.m.visible=false;continue;}
+      const e=1-Math.pow(1-u,3);r.m.visible=true;r.m.position.set(r.p.x,r.p.y0+.006,r.p.z);r.m.scale.setScalar(zoomS*(.6+2.4*e));r.m.material.opacity=.95*(1-u)*(1-u);}
+    const cn=confs.map(()=>0);
+    for(const q of parts){const t=(now-q.t0)/1000,u=t*1000/q.life,m=confs[q.c];if(t<0||u>=1||cn[q.c]>=48)continue;const k=zoomS*.45;
+      cfO.position.set(q.p.x+q.vx*t*k,q.p.y0+q.p.h+(q.vy*t-1.1*t*t)*k,q.p.z+q.vz*t*k);cfO.rotation.set(q.r+q.w*t,q.r*.7+q.w*t*.6,q.r*1.3);
+      cfO.scale.setScalar(zoomS*(1-u*u));cfO.updateMatrix();m.setMatrixAt(cn[q.c]++,cfO.matrix);}
+    confs.forEach((m,i)=>{m.count=cn[i];m.visible=cn[i]>0;if(cn[i])m.instanceMatrix.needsUpdate=true;});
+    if(now>fxUntil)parts.length=0;
+  }
   const ringG=new T.RingGeometry(.15,.185,48).rotateX(-Math.PI/2);
   const selRing=new T.Mesh(ringG,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}));selRing.visible=false;scene.add(selRing);
   const tgtRing=new T.Mesh(ringG,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false}));tgtRing.visible=false;scene.add(tgtRing);
@@ -1539,33 +1715,42 @@ function init3D(){
     retarget();
     const s2=ids.join('|');
     if(s2!==sig){
-      sig=s2;segs.forEach(s=>thread.remove(s.m));segs=[];
+      sig=s2;segs=[];
       const start=introDone?performance.now():t0+2000;
-      for(let i=1;i<ids.length;i++){const m=new T.Mesh(segG,segM);m.visible=false;thread.add(m);segs.push({m,a:pins[ids[i-1]],b:pins[ids[i]],t0:start+(i-1)*(REDUCE?0:170),p:REDUCE?1:0});}
+      for(let i=1;i<ids.length;i++)segs.push({a:pins[ids[i-1]],b:pins[ids[i]],t0:start+(i-1)*(REDUCE?0:260),p:REDUCE?1:0});
     }
+    // un musée choisi : deux ondes au sol ; un musée fait : des ondes vertes, des confettis, la tête de l'épingle qui saute
+    if(st.sel&&st.sel!==prevSel&&pins[st.sel]){ripple(pins[st.sel],selRing.material.color,0);ripple(pins[st.sel],selRing.material.color,240);}
+    prevSel=st.sel;
+    if(prevDone&&introDone)st.done.forEach(id=>{if(!prevDone.has(id)&&pins[id]){burst(pins[id]);ripple(pins[id],GREEN,0);ripple(pins[id],GREEN,280);}});
+    prevDone=new Set(st.done);
     const sp=st.sel&&pins[st.sel];selRing.visible=!!sp;if(sp)selRing.position.set(sp.x,sp.y0+.004,sp.z);
     const tp=st.route&&st.route.target&&pins[st.route.target];tgtRing.visible=!!tp;if(tp)tgtRing.position.set(tp.x,tp.y0+.005,tp.z);
     me.visible=!!st.pin;if(st.pin)me.position.set(wx(st.pin.lo),0,wz(st.pin.la));
     ambUntil=performance.now()+9000;dirty=true;
   }
   function updThread(now){
-    let live=false;
+    let live=false,n=0;
     for(const s of segs){
-      const p=REDUCE?1:Math.min(1,Math.max(0,(now-s.t0)/300));if(p<1)live=true;s.p=p;
-      if(p<=0||s.a.k<1||s.b.k<1){s.m.visible=false;continue;}
-      v3.set(s.a.x,s.a.y0+s.a.h,s.a.z);v3b.set(s.b.x-s.a.x,s.b.y0+s.b.h-s.a.y0-s.a.h,s.b.z-s.a.z);const len=v3b.length()||.001;
-      s.m.visible=true;s.m.position.copy(v3);s.m.quaternion.setFromUnitVectors(YUP,v3b.multiplyScalar(1/len));s.m.scale.set(zoomS,len*easeO(p),zoomS);
+      const p=REDUCE?1:Math.min(1,Math.max(0,(now-s.t0)/420));if(p<1)live=true;s.p=p;
+      if(p<=0||s.a.k<1||s.b.k<1)continue;
+      const e=easeO(p),m=Math.ceil(ARC*e-1e-6);
+      for(let k=0;k<m&&n<ARC*40;k++){
+        arcPt(s,k/ARC,aP);arcPt(s,Math.min(e,(k+1)/ARC),aQ);aQ.sub(aP);const len=aQ.length();if(len<1e-6)continue;
+        arcO.position.copy(aP);arcO.quaternion.setFromUnitVectors(YUP,aQ.multiplyScalar(1/len));arcO.scale.set(zoomS,len*1.06,zoomS);arcO.updateMatrix();arcM.setMatrixAt(n++,arcO.matrix);
+      }
     }
+    arcM.count=n;arcM.visible=n>0;if(n)arcM.instanceMatrix.needsUpdate=true;
     return live;
   }
   function updAmbient(now){
     const run=state.route&&state.route.run;
+    for(const m of trail)m.visible=false;
     if(segs.length&&!run&&!REDUCE&&now<ambUntil&&segs[segs.length-1].p>=1){
-      let tot=0;const L=segs.map(s=>{const l=Math.hypot(s.b.x-s.a.x,s.b.y0+s.b.h-s.a.y0-s.a.h,s.b.z-s.a.z);tot+=l;return l;});
-      const durMs=Math.min(9000,Math.max(3200,tot*1100))+900;let q=((now%durMs)/(durMs-900));q=Math.min(1,q)*tot;
-      let i=0;while(i<L.length-1&&q>L[i]){q-=L[i];i++;}
-      const s=segs[i],f=Math.min(1,q/L[i]),ya=s.a.y0+s.a.h,yb=s.b.y0+s.b.h;
-      bead.visible=true;bead.position.set(s.a.x+(s.b.x-s.a.x)*f,ya+(yb-ya)*f,s.a.z+(s.b.z-s.a.z)*f);bead.scale.setScalar(zoomS);
+      const n=segs.length,durMs=Math.min(9000,Math.max(3200,n*1500))+900,g0=Math.min(1,(now%durMs)/(durMs-900));
+      const at=g=>{const q=Math.min(1,Math.max(0,g))*n,i=Math.min(n-1,Math.floor(q));return arcPt(segs[i],q-i,aP);};
+      bead.visible=true;bead.position.copy(at(g0));bead.scale.setScalar(zoomS);
+      trail.forEach((m,i)=>{const g=g0-(i+1)*.011/Math.max(1,n*.5);if(g<0||g0>=1)return;m.visible=true;m.position.copy(at(g));m.scale.setScalar(zoomS*(1-(i+1)/9));});
     }else bead.visible=false;
     selRing.scale.setScalar(zoomS);
     if(tgtRing.visible){const u=REDUCE||now>ambUntil?.25:(now%1500)/1500;tgtRing.scale.setScalar(zoomS*(1+u*1.5));tgtRing.material.opacity=.85*(1-u);}
@@ -1598,10 +1783,11 @@ function init3D(){
     if(!introDone&&now-t0>350+37*34+620)introDone=true;
     const amb=!REDUCE&&now<ambUntil&&(segs.length>0||tgtRing.visible);
     if(amb&&now-lastAmb>40){lastAmb=now;need=true;}
+    if(now<fxUntil)need=true;
     if(moving)need=true;
     if(!need)return;
     if(updThread(now))dirty=true;
-    updAmbient(now);
+    updAmbient(now);updFx(now);
     R.render(scene,cam);labels();
     const dt=now-lastT;lastT=now;
     if(cityReady&&dt<400){slow=dt>52?slow+1:Math.max(0,slow-1);if(slow>9&&pr>1){pr=Math.max(1,pr-.5);R.setPixelRatio(pr);R.setSize(W,H,false);slow=0;dirty=true;}}
@@ -1691,12 +1877,101 @@ function init3D(){
 }
 
 /* ---------- plan ---------- */
+// Le plan glouton s'affiche tout de suite ; une recherche plus poussée (planSearch) tourne ensuite par tranches de quelques
+// millisecondes, sans bloquer la page, et chaque meilleur plan trouvé remplace le précédent. Les résultats restent en mémoire.
+const OPT={cache:new Map(),job:0,busy:false,gain:null,full:false,lb:0};
+function fixDay(){if(S.day>=PLAN.length||(PLAN[S.day]&&PLAN[S.day].rest))S.day=Math.max(0,PLAN.findIndex(d=>!d.rest));}
+const planTv=P=>P.reduce((a,d)=>a+(d.tv||0),0);
+let rT=0;
+function schedRender(){clearTimeout(rT);rT=setTimeout(()=>{const a=document.activeElement;if(a&&a.closest&&a.closest('#tb')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){schedRender();return;}render();},40);}
 function replan(){
   const o=S.opt;
   const ids=M.filter(m=>!(o.skipDone&&S.done.includes(m.id))).map(m=>m.id);
-  PLAN=planDays(ids,{date:o.date,from:o.from,to:o.to,mode:o.mode,lunch:o.lunch!==false},S.dur);
-  if(S.day>=PLAN.length||(PLAN[S.day]&&PLAN[S.day].rest))S.day=Math.max(0,PLAN.findIndex(d=>!d.rest));
+  const oo={date:o.date,from:o.from,to:o.to,mode:o.mode,lunch:o.lunch!==false};
+  const key=JSON.stringify([oo,ids.map(id=>{const m=BY[id];return [id,durOf(id),m.cl,m.o||0,m.oh||0,m.e||0,m.solo?1:0];})]);
+  const job=++OPT.job;let c=OPT.cache.get(key);
+  if(!c){try{const x=JSON.parse(localStorage.getItem(KEY+'-plan')||'null');if(x&&x.k===key)c=x;}catch(e){}}
+  if(c){const p=routesPlan(c.R,oo,S.dur);if(p){if(WK){WK.terminate();WK=null;}PLAN=p;OPT.busy=false;OPT.full=true;OPT.gain=c.gain;OPT.lb=c.lb;fixDay();return;}}
+  PLAN=planDays(ids,oo,S.dur);fixDay();
+  OPT.gain=null;OPT.lb=0;OPT.busy=ids.length>2;
+  if(!OPT.busy)return;
+  const base={days:PLAN.length,tv:planTv(PLAN)},R0=PLAN.map(d=>d.stops.map(s=>s.id));
+  const adopt=R=>{
+    if(job!==OPT.job)return;
+    const p=routesPlan(R,oo,S.dur);if(!p||planCost(p)>=planCost(PLAN))return;
+    const was=PLAN.length;PLAN=p;fixDay();OPT.gain={days:base.days-p.length,tv:base.tv-planTv(p)};
+    if(p.length<was)flash('Itinéraire optimisé : '+plur(p.length,'jour')+' au lieu de '+base.days+'.',3400);
+    schedRender();
+  };
+  const fin=(v,complete)=>{
+    if(job!==OPT.job)return;
+    if(v&&v.R)adopt(v.R);if(v&&v.lb)OPT.lb=v.lb;
+    complete=complete&&!(v&&v.timedOut);
+    OPT.busy=false;OPT.full=complete;if(!OPT.gain)OPT.gain={days:0,tv:0};
+    if(complete){const e={R:PLAN.map(d=>d.stops.map(s=>s.id)),gain:OPT.gain,lb:OPT.lb};OPT.cache.set(key,e);if(OPT.cache.size>40)OPT.cache.delete(OPT.cache.keys().next().value);
+      try{localStorage.setItem(KEY+'-plan',JSON.stringify(Object.assign({k:key},e)));}catch(e){}}
+    schedRender();
+  };
+  // d'abord dans un fil à part (Web Worker) : la carte et la page restent fluides ; sinon par petites tranches ici même
+  if(searchInWorker(job,{ids,o:oo,dur:S.dur,R0,until:Date.now()+30000,mus:ids.map(id=>{const m=BY[id];return [id,m.d,m.o||null,m.oh||null,m.cl,m.e||0,m.solo?1:0];})},adopt,v=>fin(v,true)))return;
+  const it=planSearch(ids,oo,S.dur,PLAN,{until:Date.now()+30000});
+  const step=()=>{
+    if(job!==OPT.job)return;
+    const t=performance.now();
+    try{for(;;){const r=it.next();if(r.done){fin(r.value,true);return;}if(r.value&&r.value.R)adopt(r.value.R);if(performance.now()-t>12)break;}}
+    catch(e){console.warn('optimisation',e);fin(null,false);return;}
+    setTimeout(step,0);
+  };
+  setTimeout(step,80);
 }
+// Le fil à part reçoit la logique de la page (le script « logic ») et les réglages des musées, puis annonce chaque meilleur plan.
+let WK=null,WKbad=false;
+const WTAIL=`
+onmessage=e=>{const q=e.data;
+  for(const r of q.mus){const m=BY[r[0]];if(!m)continue;m.d=r[1];if(r[2])m.o=r[2];else delete m.o;if(r[3])m.oh=r[3];else delete m.oh;m.cl=r[4];if(r[5])m.e=r[5];else delete m.e;m.solo=r[6];}
+  try{const g=routesPlan(q.R0,q.o,q.dur),it=planSearch(q.ids,q.o,q.dur,g,{until:q.until});let r;
+    do{r=it.next();if(r.value&&r.value.R)postMessage({job:q.job,R:r.value.R});}while(!r.done);
+    postMessage({job:q.job,done:1,v:r.value});}catch(err){postMessage({job:q.job,fail:1,msg:String(err)});}
+};`;
+function searchInWorker(job,q,onBest,onDone){
+  if(WKbad||typeof Worker==='undefined')return false;
+  try{
+    if(WK)WK.terminate();
+    const el=document.getElementById('logic');if(!el)return false;
+    WK=new Worker(URL.createObjectURL(new Blob([el.textContent+WTAIL],{type:'text/javascript'})));
+    WK.onmessage=e=>{const d=e.data;if(d.job!==OPT.job)return;if(d.fail){WKbad=true;OPT.busy=false;schedRender();return;}if(d.done)onDone(d.v);else if(d.R)onBest(d.R);};
+    WK.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();WKbad=true;if(job===OPT.job){OPT.job++;replan();schedRender();}};
+    q.job=job;WK.postMessage(q);
+    return true;
+  }catch(e){WKbad=true;return false;}
+}
+function flash(t,ms){noteTxt=t;toast();clearTimeout(noteT);noteT=setTimeout(()=>{noteTxt='';toast();},ms||2800);}
+// La ligne d'état sous le résumé : recherche en cours, ou ce que la recherche a gagné
+const OKSVG='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8"/></svg>';
+let OPTL='';
+function optLine(){
+  if(OPT.busy){OPTL='';return '<p class="optl busy" role="status"><i></i><span>Recherche du meilleur itinéraire…</span></p>';}
+  const g=OPT.gain;if(!g)return '';
+  const nd=PLAN.filter(d=>!d.rest).length,min=OPT.lb&&nd<=OPT.lb?' Impossible en moins de '+plur(nd,'jour')+'.':'';
+  const t=g.days>0?'Itinéraire optimisé : '+plur(g.days,'jour')+' de moins'+(g.tv>=5?' et '+g.tv+'\u00A0min de trajets en moins':'')+'.'+min:g.tv>=5?'Itinéraire optimisé : '+g.tv+'\u00A0min de trajets en moins.'+min:min?'Itinéraire vérifié :'+min.replace(' Impossible',' impossible'):OPT.full?'Itinéraire vérifié : aucune version plus courte trouvée.':'';
+  if(!t)return '';
+  const fresh=t!==OPTL;OPTL=t;
+  return '<p class="optl ok'+(fresh?' new':'')+'" role="status">'+OKSVG+'<span>'+t+'</span></p>';
+}
+// Les chiffres du résumé défilent jusqu'à leur nouvelle valeur
+const CT={};
+function countUp(root){
+  root.querySelectorAll('.ct').forEach(el=>{
+    const k=el.dataset.k,v=+el.dataset.v,f=!!el.dataset.f,p=CT[k];CT[k]=v;
+    if(p==null||p===v||REDUCE)return;
+    const t0=performance.now(),fmt=x=>f?frn(Math.round(x*10)/10):String(Math.round(x));el.classList.add('chg');
+    const st=t=>{if(!el.isConnected)return;const u=Math.min(1,(t-t0)/700),e=1-Math.pow(1-u,3);el.textContent=fmt(p+(v-p)*e);if(u<1)requestAnimationFrame(st);};
+    requestAnimationFrame(st);
+  });
+}
+// ce qui doit s'animer dans la liste : tout quand le plan change, le trajet du jour quand on en ouvre un autre
+const LAS={list:'',stops:''};let JUST={id:null,t:0};
+const justDone=id=>JUST.id===id&&performance.now()-JUST.t<900;
 const capz=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const dayLong=d=>new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(d.date);
 const dayShort=d=>new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short'}).format(d);
@@ -1730,7 +2005,10 @@ function viewDays(){
   const o=S.opt,real=PLAN.filter(d=>!d.rest);
   const n=real.reduce((a,d)=>a+d.stops.length,0),visit=real.reduce((a,d)=>a+d.visit,0),tv=real.reduce((a,d)=>a+d.tv,0);
   const opts=(a,b,v)=>{let s='';for(let t=a;t<=b;t+=30)s+=`<option value="${t}"${t===v?' selected':''}>${hm(t)}</option>`;return s;};
-  let h=`<p class="lede">${n?`${plur(n,'musée')} en ${plur(real.length,'jour')}. ${Math.round(visit/60)}\u00A0h de visite, ${frn(Math.round(tv/6)/10)}\u00A0h de trajets.`:'Tous les musées sont faits. Bravo, c\'est bouclé.'}</p>
+  const nd=real.length,vh=Math.round(visit/60),th=Math.round(tv/6)/10,ct=(k,v,t,f)=>`<span class="ct" data-k="${k}" data-v="${v}"${f?' data-f="1"':''}>${t}</span>`;
+  const sig=PLAN.map(d=>d.stops.map(s=>s.id).join(',')).join('|'),LA={list:sig!==LAS.list,stops:sig+'#'+S.day!==LAS.stops};LAS.list=sig;LAS.stops=sig+'#'+S.day;
+  const nw=x=>`<span class="nw">${x}</span>`;
+  let h=`<p class="lede">${n?`${nw(ct('n',n,n)+'\u00A0musée'+(n>1?'s':''))} en ${nw(ct('j',nd,nd)+'\u00A0jour'+(nd>1?'s':''))}. ${nw(ct('v',vh,vh)+'\u00A0h')} de visite, ${nw(ct('t',th,frn(th),1)+'\u00A0h')} de trajets.`:'Tous les musées sont faits. Bravo, c\'est bouclé.'}</p>${n?optLine():''}
   <details class="opts"${S.optsOpen?' open':''}><summary><span>Départ ${esc(dayShort(parseISO(o.date)))}, de ${hm(o.from)} à ${hm(o.to)}, ${o.mode==='walk'?'à pied':'en métro'}</span></summary>
     <div class="grid">
       <label>Premier jour<input id="o-date" type="date" value="${esc(o.date)}"></label>
@@ -1740,20 +2018,20 @@ function viewDays(){
       <label class="chk wide"><input id="o-lunch" type="checkbox"${o.lunch!==false?' checked':''}>Prévoir 45 min pour déjeuner</label>
       <label class="chk wide"><input id="o-skip" type="checkbox"${o.skipDone?' checked':''}>Laisser de côté les musées déjà faits</label>
     </div></details>
-  <ol class="days">`;
+  <ol class="days${LA.list?' anim':''}">`;
   PLAN.forEach((d,i)=>{
     if(d.rest){
       if(i&&PLAN[i-1].rest)return;
       let j=i;while(j+1<PLAN.length&&PLAN[j+1].rest)j++;
-      h+=`<li class="day off">${j>i?'Du '+esc(dayLong(d))+' au '+esc(dayLong(PLAN[j])):esc(capz(dayLong(d)))} : aucun des musées restants n'est ouvert.</li>`;return;
+      h+=`<li class="day off" style="--i:${Math.min(i,14)}">${j>i?'Du '+esc(dayLong(d))+' au '+esc(dayLong(PLAN[j])):esc(capz(dayLong(d)))} : aucun des musées restants n'est ouvert.</li>`;return;
     }
     const on=i===S.day,names=d.stops.map(s=>BY[s.id].s);
-    h+=`<li class="day${on?' on':''}"><button class="dh" data-a="day" data-i="${i}" aria-expanded="${on}"><span class="dn">${dayNo(i)}</span><span class="dt"><b>${esc(capz(dayLong(d)))}</b><span>${on?`${plur(d.stops.length,'musée')}, de ${hm(d.stops[0].arr)} à ${hm(d.end)}`:esc(names.join(', '))}</span></span></button>`;
+    h+=`<li class="day${on?' on':''}" style="--i:${Math.min(i,14)}"><button class="dh" data-a="day" data-i="${i}" aria-expanded="${on}"><span class="dn">${dayNo(i)}</span><span class="dt"><b>${esc(capz(dayLong(d)))}</b><span>${on?`${plur(d.stops.length,'musée')}, de ${hm(d.stops[0].arr)} à ${hm(d.end)}`:esc(names.join(', '))}</span></span></button>`;
     if(on){
-      h+='<ol class="stops">';
+      h+=`<ol class="stops${LA.stops?' draw':''}">`;
       d.stops.forEach((s,k)=>{
-        if(k)h+=`<li class="leg">${s.lunch?'Déjeuner, '+s.lunch+'\u00A0min. ':''}${s.tr}\u00A0min de trajet, ${s.en}\u00A0min pour entrer</li>`;
-        h+=`<li class="stop${S.done.includes(s.id)?' isdone':''}"><i></i><button data-a="peek" data-id="${s.id}"><time>${hm(s.arr)}</time><span class="sn">${esc(BY[s.id].s)}</span><span class="sd">${dh(s.dep-s.arr-s.en)}</span></button></li>`;
+        if(k)h+=`<li class="leg" style="--k:${k}">${s.lunch?'Déjeuner, '+s.lunch+'\u00A0min. ':''}${s.tr}\u00A0min de trajet, ${s.en}\u00A0min pour entrer</li>`;
+        h+=`<li class="stop${S.done.includes(s.id)?' isdone':''}${justDone(s.id)?' pop':''}" style="--k:${k}"><i></i><button data-a="peek" data-id="${s.id}"><time>${hm(s.arr)}</time><span class="sn">${esc(BY[s.id].s)}</span><span class="sd">${dh(s.dep-s.arr-s.en)}</span></button></li>`;
       });
       h+=`</ol><div class="actions"><button class="btn go" data-a="runday" data-i="${i}">Lancer le chrono</button></div>`;
     }
@@ -1843,14 +2121,14 @@ function fillRows(){
   if(S.pin)rows=rows.map(m=>({m,t:travel(S.pin,m,S.opt.mode)})).sort((a,b)=>a.t-b.t);
   else rows=rows.sort((a,b)=>num(a.a)-num(b.a)||a.n.localeCompare(b.n,'fr')).map(m=>({m}));
   el.innerHTML=rows.length?rows.map(({m,t})=>{const d=S.done.includes(m.id);
-    return `<div class="row"><button class="cb" data-a="done" data-id="${m.id}" aria-pressed="${d}" aria-label="Fait : ${esc(m.n)}"></button><button class="rm" data-a="sel" data-id="${m.id}"><b>${esc(m.n)}</b><span>${t!=null?'À '+t+' min, ':''}${m.a}, ${dh(durOf(m.id))} sur place${m.cl.length?', '+closedText(m).toLowerCase():''}</span></button></div>`;}).join(''):'<p class="note" style="padding-top:12px">Aucun musée ne correspond.</p>';
+    return `<div class="row"><button class="cb${justDone(m.id)?' pop':''}" data-a="done" data-id="${m.id}" aria-pressed="${d}" aria-label="Fait : ${esc(m.n)}"></button><button class="rm" data-a="sel" data-id="${m.id}"><b>${esc(m.n)}</b><span>${t!=null?'À '+t+' min, ':''}${m.a}, ${dh(durOf(m.id))} sur place${m.cl.length?', '+closedText(m).toLowerCase():''}</span></button></div>`;}).join(''):'<p class="note" style="padding-top:12px">Aucun musée ne correspond.</p>';
 }
 let lastKey=null;
 function render(){
   for(const t of ['days','run','list']){const b=$('#t-'+t);b.setAttribute('aria-selected',String(S.tab===t));b.tabIndex=S.tab===t?0:-1;}
   $('#t-run').classList.toggle('live',!!(S.run&&!S.run.fin));
   const tb=$('#tb'),key=S.tab+'|'+(S.tab==='list'?S.sel||'':''),keep=key===lastKey?tb.scrollTop:0;lastKey=key;
-  tb.innerHTML=S.tab==='days'?viewDays():S.tab==='run'?viewRun():viewList();
+  tb.innerHTML=S.tab==='days'?viewDays():S.tab==='run'?viewRun():viewList();countUp(tb);
   if(S.tab==='list'&&!S.sel)fillRows();
   tb.scrollTop=keep;
   const n=S.done.length;$('#pn').textContent=n+'/'+M.length;$('#ring').setAttribute('stroke-dashoffset',String(75.4*(1-n/M.length)));
@@ -2037,7 +2315,7 @@ document.addEventListener('click',e=>{
   else if(a==='mon')selectMon(id);
   else if(a==='peek'){S.sel=S.sel===id?null:id;sync3D();if(S.sel)G.focus(id);else G.fitRoute();}
   else if(a==='back'){S.sel=null;S.mon=null;render();G.fitAll();}
-  else if(a==='done'){S.done=S.done.includes(id)?S.done.filter(x=>x!==id):S.done.concat(id);replan();save();render();}
+  else if(a==='done'){JUST={id,t:performance.now()};S.done=S.done.includes(id)?S.done.filter(x=>x!==id):S.done.concat(id);replan();save();render();}
   else if(a==='dur'){const c=Math.min(480,Math.max(15,durOf(id)+(+v)));S.dur[id]=c;if(c===BY[id].d)delete S.dur[id];replan();save();render();}
   else if(a==='pinmode'){S.pinMode=!S.pinMode;if(S.pinMode&&!wide())setSnap('peek');render();}
   else if(a==='pinclear'){S.pin=null;S.pinMode=false;render();}

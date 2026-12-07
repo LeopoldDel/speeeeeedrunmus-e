@@ -8,6 +8,8 @@ Une carte gravée de Paris en 3D pour visiter 43 musées de la capitale : le sit
 - Toucher un musée ou un monument le cadre en entier sur la carte, et tourne la carte vers sa façade principale quand elle est cachée.
 - Une fiche par musée : description, œuvres à voir, adresse, métro, horaires (y compris quand ils changent le week-end).
 - Une fiche pour vingt monuments, ouverte en touchant leur nom sur la carte.
+- Itinéraire optimisé : un premier plan s'affiche tout de suite, puis une recherche plus poussée tourne en arrière-plan (dans un fil à part quand le navigateur le permet) et le remplace dès qu'elle trouve mieux : d'abord moins de jours, ensuite moins de temps de trajet. Quand le plan atteint le nombre de jours minimal, le site l'indique ; ce minimum est démontré par un calcul simple (la somme des visites, des trajets les plus courts possibles et du déjeuner ne tient pas en moins de jours). Le dernier plan optimisé est gardé sur l'appareil.
+- Animations : le fil du parcours se trace en arcs d'un musée à l'autre et une comète le parcourt ; choisir un musée fait naître des ondes au sol, le marquer comme fait ajoute des confettis ; la liste des journées et le trajet du jour s'animent quand ils changent. Tout s'arrête si le système demande de réduire les animations.
 
 ## Lancer le site
 
@@ -21,7 +23,7 @@ Le site est statique : `index.html` et `paris.json` suffisent, sans installation
 - Les horaires ont été recoupés en décembre 2026 avec les sites des musées et des offices de tourisme, mais ils changent (jours fériés, travaux, nocturnes) : à revérifier avant de partir. Les durées de visite et les temps de trajet sont des estimations.
 - Les hauteurs sont exagérées et les îlots simplifiés ; la proche banlieue est stylisée.
 - Musées et monuments partent de leur vrai plan, mais leurs toits, dômes et colonnades sont dessinés de façon évocatrice, sans relevé exact.
-- Les musées Zadkine et Fragonard ne sont pas nommés dans les données : leur bâtiment est celui qui se trouve le plus près de l'adresse. Le musée Zadkine, au fond de sa cour, ne se voit bien qu'en vue de dessus (2D).
+- Le musée Fragonard n'est pas nommé dans les données : son bâtiment est celui qui se trouve le plus près de l'adresse. Pour les musées Zadkine et de la Vie romantique, les bâtiments retenus sont ceux de l'enceinte du musée sur OpenStreetMap ; au fond de leur cour, ils se cadrent de plus haut.
 - Le drapeau sous l'Arc de triomphe est celui des jours de cérémonie. Le canal Saint-Martin n'est dessiné que là où il est à ciel ouvert : les tronçons couverts, de la Bastille à la rue du Faubourg-du-Temple, ont été retirés à la main.
 
 ## Données et crédits
