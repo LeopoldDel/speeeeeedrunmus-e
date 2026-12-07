@@ -918,7 +918,7 @@ function init3D(){
       const Hh=CITY.Hh=sec('bH'),Cc=CITY.Cc=sec('bC'),Ar=sec('bA'),N=sec('bN'),Rs=sec('bR'),P=sec('bP');
       const mat=facade(new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0x000000,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
       CITY.tiles=[];
-      const AR0=meta.landmarks&&meta.landmarks.arche?[mx(meta.landmarks.arche.x),mz(meta.landmarks.arche.y)]:null,APART=[[wx(2.332907),wz(48.861726)],[wx(2.369141),wz(48.853167)]];
+      const AR0=meta.landmarks&&meta.landmarks.arche?[mx(meta.landmarks.arche.x),mz(meta.landmarks.arche.y)]:null,APART=[[wx(2.332907),wz(48.861726)],[wx(2.369141),wz(48.853167)],[wx(2.343404),wz(48.85056)]];
       let bi=0,ri=0,pi=0;const nt=meta.tiles.length;
       for(let t=0;t<nt;t++){
         const cnt=meta.tiles[t][2];let nv=0,nr=0;
@@ -1153,7 +1153,40 @@ function init3D(){
         const pil=[];along(F.ring(0,0),null,0,13,(x,z,ex,ez,ox,oz)=>pil.push(cyl(x-ox*5,z-oz*5,.75,0,10.3,8)),6);
         return [[bx[0],W_RED],[bx[1],W_BRICK],[bx[2],W_OCHRE],[box(F.Fp+26,8,.5,196,0,11),W_GLASS,GL],[pil,W_SHADE]];});
       // Cluny : la tourelle d'escalier et le mur crénelé de la cour
-      mu('cluny',190,F=>[[cyl(2.2,-22,2.7,0,22,8),W_GOTH,GO],[cone(2.2,-22,3.4,22,7.5,8),W_SLATE],[obox(9.5,-34.5,-.6,-.8,29,.9,0,6.4),W_GOTH],[Array.from({length:7},(_,i)=>obox(17-i*2.5,-24.5-i*3.33,-.6,-.8,1.6,1,6.4,1.1)),W_GOTH]]);
+      mu('cluny',190,F=>[[cyl(2.2,-22,2.7,0,22,8),W_GOTH,GO],[cyl(2.2,-22,3.2,21,1,8),W_GOTH],[ring(2.2,-22,3,12,.36,22,1.5),W_GOTH],[cone(2.2,-22,2.7,22,2.2,8),W_SLATE],[obox(9.5,-34.5,-.6,-.8,29,.9,0,6.4),W_GOTH],[Array.from({length:7},(_,i)=>obox(17-i*2.5,-24.5-i*3.33,-.6,-.8,1.6,1,6.4,1.1)),W_GOTH]]);
+      // Thermes de Cluny (vers 200 apr. J.-C.) : le caldarium ouest, ruine à ciel ouvert le long du boulevard Saint-Michel — moellons à lits de briques, grand pignon percé d'une baie cintrée, arcades basses, piles arrachées
+      // et, au coin de la rue Du Sommerard, l'accueil du musée (2018) : un volume sobre vêtu de panneaux de fonte d'aluminium bronze
+      {const LS='#D9CBAE',BR='#AE7A62',DK='#4A403A',
+        archZ=(cx,y0,z0,R,r,t)=>{const a=[];for(let i=0;i<=12;i++){const q=Math.PI*i/12;a.push([R*Math.cos(q),R*Math.sin(q)]);}for(let i=12;i>=0;i--){const q=Math.PI*i/12;a.push([r*Math.cos(q),r*Math.sin(q)]);}return prof(a,t).translate(cx,y0,z0);},
+        archX=(x0,cz,y0,R,r,t)=>{const a=[];for(let i=0;i<=12;i++){const q=Math.PI*i/12;a.push([R*Math.cos(q),R*Math.sin(q)]);}for(let i=12;i>=0;i--){const q=Math.PI*i/12;a.push([r*Math.cos(q),r*Math.sin(q)]);}return prof(a,t).rotateY(Math.PI/2).translate(x0,y0,cz);},
+        lits=(cx,cz,sx,sz,h)=>Array.from({length:Math.floor((h-.6)/1.25)},(_,i)=>box(cx,cz,sx+.14,sz+.14,.9+i*1.25,.22)),
+        W=[[-1.25,-9.6,11.5,1.4,11],[5.4,-8.9,2.6,2.8,12.6],[5.4,-7.2,1.6,1.4,9.5],[-8.3,-9.4,2,2.2,14],[-8.2,-4,1.5,9,7.6],[-8.2,1.5,1.5,3.5,5.4],[-8.2,4.6,1.4,2.6,3.6],[4.6,-3.4,1.4,7.2,8.4],[4.6,1.6,1.4,3,6]];
+       site(2.34318,48.850595,22,[
+         [W.map(w=>box(w[0],w[1],w[2],w[3],0,w[4])),LS],[gableZ(-10.3,-8.9,-1.25,5.75,11,3.4),LS],
+         [[box(5.4,-8.9,2.2,2.4,12.6,1.2),box(-8.3,-9.4,1.5,1.7,14,1.1),box(-8.2,-6.5,1.5,2.6,7.6,1.4),box(4.6,-5.6,1.4,2.2,8.4,1.3)],LS],
+         [[].concat(...W.map(w=>lits(w[0],w[1],w[2],w[3],w[4]))),BR],
+         [[].concat(lift(doorZ(-1.25,-10.36,3.4,5.4,.3),7.4),...[-5.2,-2.6,.1,2.8].map(x=>doorZ(x,-10.36,2.2,4.3,.3)),...[-5,-1].map(z=>doorX(-8.98,z,2.6,4.6,.3))),DK],
+         [[archZ(-1.25,10.1,-10.52,2.45,1.7,.4),...[-5.2,-2.6,.1,2.8].map(x=>archZ(x,3.2,-10.52,1.6,1.1,.34)),...[-5,-1].map(z=>archX(-9.16,z,3.3,1.85,1.3,.36)),archX(3.84,-3.6,4.3,2.1,1.5,.36)],BR]]);
+       site(2.34318,48.850595,22,[[box(2.45,16.7,18.3,14.4,0,11.3),'#8C8172'],[box(2.45,16.7,18.6,14.7,11.3,.5),'#A7A39B'],
+         [[].concat(...Array.from({length:7},(_,i)=>[box(-6.85,10.8+i*2,.18,.22,0,11.3),box(11.85,10.8+i*2,.18,.22,0,11.3)]),...Array.from({length:9},(_,i)=>box(-5.5+i*2,9.35,.22,.18,0,11.3))),'#6E6456'],
+         [[box(-6.95,15.8,.2,6.4,0,4.2),box(-2.5,9.3,5,.2,3.2,4.6)],'#4D5459']]);}
+      // Palais de Chaillot : les huit statues dorées du parvis, les inscriptions de Paul Valéry en lettres d'or au front des pavillons, les hautes baies des galeries
+      {const P=[-1,7.5,16,24.5];
+       site(2.287754,48.862194,131.6,[[[].concat(P.map(u=>box(u,55.5,1.8,1.8,0,1.6)),P.map(u=>box(u,-51.3,1.8,1.8,0,1.6))),W_STONE],
+         [[].concat(P.map(u=>fig(u,55.5,1.6,4.4)),P.map(u=>fig(u,-51.3,1.6,4.4))),W_GOLD],
+         [[obox(14.3,60.7,.9984,.0565,21.2,.3,24,1.3),obox(10.2,-56.1,1,0,32.5,.3,24,1.3)],W_GOLD]]);
+       ['marine','cite'].forEach(id=>mu(id,131.6,F=>{const w=[],c=F.loc(2.287754,48.862194);
+         along(F.ring(0,0),null,0,5.2,(x,z,ex,ez,ox,oz)=>{const dx=c[0]-x,dz=c[1]-z,d=Math.hypot(dx,dz);if(d<85&&(ox*dx+oz*dz)/d>.75)return;w.push(obox(x+ox*.1,z+oz*.1,ex,ez,2.1,.3,4.5,15.5));},3.5);
+         return [[w,'#77716A']];}));}
+      // Maison de Victor Hugo, place des Vosges : sur le seul front qui donne sur la place, l'arcade du rez-de-chaussée et ses claveaux de pierre, sous la brique à chaînes de pierre
+      mu('hugo',15,F=>{const A=F.loc(2.3660313,48.8548816),B=F.loc(2.3663523,48.8548232),dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),ex=dx/L,ez=dz/L,mx=(A[0]+B[0])/2,mz=(A[1]+B[1])/2;
+        let ox=ez,oz=-ex;if(ox*mx+oz*mz<0){ox=-ox;oz=-oz;}
+        const n=Math.max(1,Math.round(L/4.2)),a=Math.atan2(-ez,ex),ar=[],ki=[],st=[],half=(R,r)=>{const q=[];for(let i=0;i<=10;i++){const t=Math.PI*i/10;q.push([R*Math.cos(t),R*Math.sin(t)]);}for(let i=10;i>=0;i--){const t=Math.PI*i/10;q.push([r*Math.cos(t),r*Math.sin(t)]);}return q;};
+        for(let k=0;k<n;k++){const t=(k+.5)/n,x=A[0]+dx*t,z=A[1]+dz*t,X=x+ox*.14,Z=z+oz*.14;
+          ar.push(obox(X,Z,ex,ez,2.7,.3,0,3.2),new T.CylinderGeometry(1.35,1.35,.3,12).rotateX(Math.PI/2).rotateY(a).translate(X,3.2,Z));
+          ki.push(prof(half(1.9,1.35),.34).translate(0,0,-.17).rotateY(a).translate(x+ox*.12,3.2,z+oz*.12));
+          if(k)st.push(obox(x-ex*L/n/2+ox*.08,z-ez*L/n/2+oz*.08,ex,ez,.9,.18,5.2,10.4));}
+        return [[ki,W_STONE],[st,W_STONE],[ar,'#5E544B']];});
       // Guimet : la rotonde d'angle et sa coupole
       mu('guimet',190,F=>[[cyl(30,-19,8.8,0,23,18),W_PAPER,CL],[cyl(30,-19,9.6,21.4,1.2,18),W_STONE],[cyl(30,-19,7.2,22.6,3.4,18),W_PAPER],[cup(30,-19,7.4,26,6.4,.9,14),W_SLATE],...lant(30,-19,1.6,32.2,5)]);
       // Arts et Métiers : la nef de Saint-Martin-des-Champs, son chevet, son clocher
