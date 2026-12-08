@@ -48,6 +48,8 @@ button:disabled{opacity:.45;cursor:default}
 .lab b{display:none;min-width:16px;height:16px;border-radius:8px;background:#fff;color:var(--plaque);font:800 10.5px/16px var(--f-display);letter-spacing:0;text-align:center;margin-left:-4px}
 .lab.num b{display:block}
 .lab.only{padding:0 3px}
+.lab.rev{flex-direction:row-reverse}
+.lab.rev b{margin:0 -4px 0 0}
 .lab.only span{display:none}
 .lab.only b{margin:0}
 .lab.done{background:var(--frame)}
@@ -79,9 +81,12 @@ button:disabled{opacity:.45;cursor:default}
 .ctl .vw button{width:42px;height:36px;border-radius:0;box-shadow:none;background:none;color:var(--ink-2)}
 .ctl .vw button[aria-pressed="true"]{background:var(--plaque);color:#fff}
 /* écran d'accueil : un cartouche de plan ancien, l'objectif et la règle du jeu */
-.intro{position:absolute;inset:0;z-index:20;overflow-y:auto;display:grid;place-items:center;padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));background:rgb(var(--skyrgb));color:var(--on-sky);transition:opacity .35s}
+.intro{position:absolute;inset:0;z-index:20;overflow-y:auto;display:grid;place-items:center;padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));background:rgba(var(--skyrgb),.8);color:var(--on-sky);transition:opacity .35s}
 .intro.out{opacity:0;pointer-events:none}
-.intro .card{width:min(100%,460px);padding:24px 22px 22px;background:var(--halo);border:1.5px solid #3B2C20;outline:1px solid #3B2C20;outline-offset:5px}
+.top,.ctl{transition:opacity .5s ease}
+.introon .sheet,.introon .top,.introon .ctl{opacity:0;pointer-events:none}
+.intro .card{width:min(100%,460px);padding:24px 22px 22px;background:var(--halo);border:1.5px solid #3B2C20;outline:1px solid #3B2C20;outline-offset:5px;box-shadow:0 0 0 6px var(--halo),0 24px 60px rgba(46,34,24,.3)}
+.intro .tally .srch{display:block;margin-top:3px;color:var(--on-sky2)}
 .intro .plaque{margin:26px 0 22px}
 .intro .goal{margin:0 0 20px;font:700 21px/1.25 var(--f-display);text-wrap:balance}
 .intro ol{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:14px}
@@ -90,11 +95,11 @@ button:disabled{opacity:.45;cursor:default}
 .intro li b{display:block;font-size:16.5px}
 .intro .tally{margin:0 0 20px;padding:12px 0;border-top:1px solid var(--track);border-bottom:1px solid var(--track);font:500 13px/1.45 var(--f-mono)}
 .intro .btn{width:100%;min-height:54px;font-size:17.5px}
-@media (prefers-reduced-motion:reduce){.intro{transition:none}}
+@media (prefers-reduced-motion:reduce){.intro,.top,.ctl,.sheet{transition:none}}
 .toast{position:absolute;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(72%,340px);padding:9px 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:13.5px;line-height:1.3;text-align:center;pointer-events:none}
 
 /* panneau */
-.sheet{position:absolute;left:0;right:0;bottom:0;height:50%;display:flex;flex-direction:column;background:var(--paper);border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(16,28,48,.22);transition:height .36s cubic-bezier(.2,.85,.25,1)}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:50%;display:flex;flex-direction:column;background:var(--paper);border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(16,28,48,.22);transition:height .36s cubic-bezier(.2,.85,.25,1),opacity .5s ease}
 .sheet.drag{transition:none}
 .grab{flex:none;height:24px;border:0;background:none;display:grid;place-items:center;touch-action:none;cursor:ns-resize}
 .grab i{width:40px;height:4px;border-radius:2px;background:#B5BFCC}
@@ -132,7 +137,7 @@ button:disabled{opacity:.45;cursor:default}
 .opts summary::-webkit-details-marker{display:none}
 .opts summary::after{content:"Modifier";flex:none;color:var(--plaque);font-weight:700}
 .opts[open] summary::after{content:"Fermer"}
-.opts .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:2px 14px 14px}
+.opts .grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:10px;padding:2px 14px 14px}
 .opts label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--ink-2)}
 .opts input[type="date"],.opts select{height:42px;min-width:0;width:100%;border:1px solid var(--rule);border-radius:10px;background:var(--paper);padding:0 8px;font-size:15px;color:var(--ink)}
 .opts .wide{grid-column:1/-1}
@@ -150,14 +155,16 @@ button:disabled{opacity:.45;cursor:default}
 .stops{list-style:none;margin:0 0 6px;padding:0 0 0 10px}
 .stop,.leg{position:relative}
 .stop::before,.leg::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:4px;background:var(--plaque)}
-.stop:first-child::before{top:50%}
-.stop:last-child::before{bottom:50%}
-.stop i{position:absolute;left:0;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--pin);box-shadow:0 0 0 2px var(--paper)}
+.stop:first-child::before{top:19px}
+.stop:only-child::before{display:none}
+.stop:last-child::before{bottom:auto;height:19px}
+.stop i{position:absolute;left:0;top:19px;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--pin);box-shadow:0 0 0 2px var(--paper)}
 .stop.isdone i{background:var(--frame)}
 .stop button{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:baseline;width:100%;min-height:40px;padding:8px 0 8px 28px;border:0;background:none;text-align:left}
 .stop time{font:500 12.5px/1 var(--f-mono)}
 .stop .sd{font-size:14px;color:var(--ink-2);white-space:nowrap}
 .stop .sn{font-weight:600;line-height:1.25}
+.stop .sn small{display:block;margin-top:2px;font-size:13px;font-weight:400;line-height:1.3;color:var(--ink-2)}
 .leg{padding:0 0 0 84px;font-size:13px;line-height:1.5;color:var(--ink-2)}
 .day .actions{padding:6px 0 16px 38px}
 
@@ -266,7 +273,7 @@ h3{margin:22px 0 2px;font:700 17px/1.2 var(--f-display)}
   </div>
   <header class="top">
     <div class="brand"><h1>Speedrun Musée Paris</h1><p id="sub">43 musées</p><p class="credit">Carte : © OpenStreetMap, IGN</p></div>
-    <div class="prog" aria-live="polite"><svg viewBox="0 0 30 30" aria-hidden="true"><circle class="bg" cx="15" cy="15" r="12"/><circle class="fg" id="ring" cx="15" cy="15" r="12" stroke-dasharray="75.4" stroke-dashoffset="75.4"/></svg><span id="pn">0/37</span></div>
+    <div class="prog" aria-live="polite"><svg viewBox="0 0 30 30" aria-hidden="true"><circle class="bg" cx="15" cy="15" r="12"/><circle class="fg" id="ring" cx="15" cy="15" r="12" stroke-dasharray="75.4" stroke-dashoffset="75.4"/></svg><span id="pn">0/43</span></div>
   </header>
   <div class="ctl" id="ctl">
     <button id="b-north" aria-label="Remettre le nord en haut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4.2 9H7.8z" fill="#E23A2E"/><path d="M12 21l-4.2-9h8.4z" fill="#B5BFCC"/></svg></button>
@@ -274,16 +281,16 @@ h3{margin:22px 0 2px;font:700 17px/1.2 var(--f-display)}
     <button id="b-fit" aria-label="Recadrer la vue"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button id="b-goal" aria-label="Revoir l'objectif du jeu">?</button>
   </div>
-  <div class="toast" id="toast" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-t" hidden></div>
   <section class="sheet" id="sheet">
     <button class="grab" id="grab" aria-label="Agrandir ou réduire le panneau"><i></i></button>
     <div class="tabs" role="tablist" aria-label="Vues">
-      <button role="tab" id="t-days" data-a="tab" data-v="days">Journées</button>
-      <button role="tab" id="t-run" data-a="tab" data-v="run">Chrono</button>
-      <button role="tab" id="t-list" data-a="tab" data-v="list">Musées</button>
+      <button role="tab" id="t-days" aria-controls="tb" data-a="tab" data-v="days">Journées</button>
+      <button role="tab" id="t-run" aria-controls="tb" data-a="tab" data-v="run">Chrono</button>
+      <button role="tab" id="t-list" aria-controls="tb" data-a="tab" data-v="list">Musées</button>
     </div>
-    <div class="tb" id="tb" role="tabpanel"></div>
+    <div class="tb" id="tb" role="tabpanel" aria-labelledby="t-days"></div>
   </section>
 </div>
 
@@ -1596,7 +1603,7 @@ void main(){
   }
 
   /* --- caméra --- */
-  let W=0,H=0,dirty=true,tw=null,touched=false,introDone=false,t0=Infinity,zoomS=1,ZK=1,hoverId=null,ambUntil=0,introTimer=0;
+  let CTL=null,W=0,H=0,dirty=true,tw=null,touched=false,introDone=false,t0=Infinity,zoomS=1,ZK=1,hoverId=null,ambUntil=0,introTimer=0;
   const K={tx:0,tz:0,d:30,az:-.5,ph:.95},P={b:0,r:0,t:60,cb:0,cr:0,ct:60};
   const TAN=Math.tan(36*Math.PI/360),YUP=new T.Vector3(0,1,0),v3=new T.Vector3(),v3b=new T.Vector3(),ray=new T.Raycaster(),nd=new T.Vector2();
   let state={done:new Set(),sel:null,route:null,pin:null,minOf:id=>BY[id].d},order=[],optional=true;
@@ -1613,15 +1620,16 @@ void main(){
     cam.lookAt(K.tx,0,K.tz);cam.updateMatrixWorld();
     scene.fog.near=(K.d*1.2+6)*FK;scene.fog.far=(K.d*3+48)*FK;if(CITY.fine)CITY.fine.visible=K.d<3;if(CITY.edgeM&&ST.edge)CITY.edgeM.opacity=ST.edge[1]*Math.min(1,Math.pow(7/K.d,1.2));sky.position.set(K.tx,0,K.tz);sky.scale.setScalar(K.d*4+150);
     zoomS=H?Math.min(3.4,Math.max(.05,(COARSE?11:12)/(.085*H/(2*TAN*K.d)))):1;ZK=Math.min(1,zoomS/.115);
-    retarget();setProj();dirty=true;
+    retarget(true);setProj();dirty=true;
     $('#b-north').firstElementChild.style.transform='rotate('+K.az+'rad)';
     {const t=K.ph<.4;if(t!==G.top2d){G.top2d=t;$('#b-3d').setAttribute('aria-pressed',String(!t));$('#b-2d').setAttribute('aria-pressed',String(t));}}
   }
   // Hauteur des épingles : à peu près constante à l'écran, proportionnelle à la durée, bornée dans la maquette.
   const hpx=min=>(COARSE?30:34)+(COARSE?62:70)*Math.pow(Math.min(min,480)/420,.6);
-  function retarget(){
+  // au zoom, la hauteur suit tout de suite (sinon les aiguilles s'étirent pendant les mouvements de caméra) ; seul un changement d'état s'anime
+  function retarget(zoom){
     if(!H)return;const ppk=H/(2*TAN*K.d);
-    for(const id in pins){const p=pins[id],b=pinH(p.min);p.th=Math.min(1.5*b,Math.max(.01,hpx(p.min)/ppk))*(p.muted?.5:1);}
+    for(const id in pins){const p=pins[id],b=pinH(p.min),t=Math.min(1.5*b,Math.max(.01,hpx(p.min)/ppk))*(p.muted?.5:1);if(zoom&&p.th>0)p.h*=t/p.th;p.th=t;}
   }
   const proj=(x,y,z)=>{v3.set(x,y,z).project(cam);return v3.z>1||v3.z<-1?null:[(v3.x+1)/2*W,(1-v3.y)/2*H];};
   function ground(sx,sy){
@@ -1639,7 +1647,7 @@ void main(){
     const sv=Object.assign({},K),sp=[P.cb,P.cr,P.ct];P.cb=P.b;P.cr=P.r;P.ct=P.t;
     let cx=0,cz=0;ps.forEach(p=>{cx+=p.x;cz+=p.z;});
     K.tx=cx/ps.length;K.tz=cz/ps.length;K.az=az;K.ph=ph;K.d=Math.max(8,sv.d);
-    const L=26,Rt=W-P.r-26,Tp=P.t+42,Bt=H-P.b-24,vw=Math.max(80,Rt-L),vh=Math.max(80,Bt-Tp);
+    const L=26,Rt=Math.min(W-P.r-26,CTL?CTL[0]-16:1e9),Tp=P.t+42,Bt=H-P.b-24,vw=Math.max(80,Rt-L),vh=Math.max(80,Bt-Tp);
     for(let i=0;i<8;i++){
       place();
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
@@ -1668,7 +1676,7 @@ void main(){
   function frameOn(x,z,r,hh,ms,id){
     // les petits musées, souvent au fond d'une cour entre de hauts immeubles, se regardent de plus haut
     const ph=r<.035?Math.min(K.ph,.8):K.ph;
-    const az=heroAz(id),A=az==null?K.az:az,vw=Math.max(120,W-P.r),vh=Math.max(120,H-P.b-P.t),sp=Math.sin(ph),cp=Math.cos(ph),k=hh/2*Math.tan(ph);
+    const az=heroAz(id),A=az==null?K.az:az,vw=Math.max(120,CTL?Math.min(W-P.r,CTL[0]-12):W-P.r),vh=Math.max(120,H-P.b-P.t),sp=Math.sin(ph),cp=Math.cos(ph),k=hh/2*Math.tan(ph);
     const d=Math.min(8,Math.max(.2,2*r*H/(2*TAN*vw*.84),(hh*sp+2*r*cp)*H/(2*TAN*vh*.78))),to={tx:x-Math.sin(A)*k,tz:z-Math.cos(A)*k,d};
     if(az!=null)to.az=az;if(ph!==K.ph)to.ph=ph;
     go(to,ms||(az!=null?1100:700));
@@ -1687,10 +1695,12 @@ void main(){
   }
 
   /* --- étiquettes --- */
-  const on=(L,x,y,only)=>{L.el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';if(L.only!==only){L.only=only;L.el.classList.toggle('only',only);}if(!L.vis){L.vis=true;L.el.style.visibility='visible';}};
+  const on=(L,x,y,only,rev)=>{L.el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';if(L.only!==only){L.only=only;L.el.classList.toggle('only',only);}rev=!!rev;if(L.rev!==rev){L.rev=rev;L.el.classList.toggle('rev',rev);}if(!L.vis){L.vis=true;L.el.style.visibility='visible';}};
   const off=L=>{if(L.vis){L.vis=false;L.el.style.visibility='hidden';}};
+  const NUMC=[[-11,-27],[14,-12],[-36,-12],[-11,-52],[14,-37],[-36,-37],[-11,3],[39,-12],[-61,-12],[14,13],[-36,13],[39,-37],[-61,-37]];
   function labels(){
     const placed=[],hit=(r,skip)=>{for(const q of placed)if(q!==skip&&r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])return true;return false;};
+    if(CTL)placed.push([CTL[0]-8,CTL[1]-8,CTL[2]+8,CTL[3]+8]);
     const head=p=>p.k>=1?proj(p.x,p.y0+p.h*(p.rmat?ZK:1)+.085*p.hs*zoomS+.01,p.z):null,inView=a=>a&&a[0]>-20&&a[0]<W+20&&a[1]>P.ct+24&&a[1]<H+10;
     {const pk=H/(2*TAN*K.d);for(const it of order){const p=it.p;if(p.k<1||p.muted)continue;const c=proj(p.x,p.y0+p.h*(p.rmat?ZK:1),p.z);if(!inView(c))continue;const R=Math.min(24,Math.max(5,.085*p.hs*zoomS*pk))*.92;placed.push([c[0]-R,c[1]-R,c[0]+R,c[1]+R]);}}
     // 1) pastilles numérotées du parcours, posées sur leur épingle
@@ -1698,15 +1708,17 @@ void main(){
     for(const it of order){
       if(!it.n||!it.must)continue;
       const a=head(it.p);if(!inView(a)){it.r=null;continue;}
-      let x,y,r;
-      for(const c of [[-11,-27],[14,-12],[-36,-12],[-11,-52]]){x=a[0]+c[0];y=a[1]+c[1];r=[x-1,y-1,x+23,y+23];if(!hit(r))break;}
-      placed.push(r);it.bx=x;it.by=y;it.r=r;num.push(it);
+      let x=a[0]-11,y=a[1]-27,r=[x-1,y-1,x+23,y+23];
+      for(const c of NUMC){const cx=a[0]+c[0],cy=a[1]+c[1],cr=[cx-1,cy-1,cx+23,cy+23];if(cx<2||cx+24>W-2||cy<P.ct+18||cy+24>H-P.cb-2||hit(cr))continue;x=cx;y=cy;r=cr;break;}
+      placed.push(r);it.a=a;it.bx=x;it.by=y;it.r=r;num.push(it);
     }
     // 2) leur nom, s'il y a la place à droite de la pastille
     for(const it of num){
-      const L=it.p.lab,r=[it.bx-1,it.by-1,it.bx+L.w+34,it.by+23],only=hit(r,it.r);
-      if(!only)placed.push(r);
-      on(L,it.bx,it.by,only);
+      const L=it.p.lab,fit=(bx,by)=>{const r=[bx-1,by-1,bx+L.w+34,by+23];if(r[2]<W-2&&!hit(r,it.r))return [r,false];const l=[bx-L.w-12,by-1,bx+23,by+23];return l[0]>2&&!hit(l,it.r)?[l,true]:null;};
+      let f=fit(it.bx,it.by);
+      if(!f)for(const c of NUMC){const cx=it.a[0]+c[0],cy=it.a[1]+c[1],cr=[cx-1,cy-1,cx+23,cy+23];if(cx<2||cx+24>W-2||cy<P.ct+18||cy+24>H-P.cb-2||hit(cr,it.r))continue;const g=fit(cx,cy);if(g){placed[placed.indexOf(it.r)]=cr;it.r=cr;it.bx=cx;it.by=cy;f=g;break;}}
+      if(f)placed.push(f[0]);
+      on(L,f&&f[1]?it.bx-L.w-9:it.bx,it.by,!f,!!(f&&f[1]));
     }
     // 3) les autres épingles
     for(const it of order){
@@ -1883,7 +1895,8 @@ void main(){
   },{passive:false});
   cv.addEventListener('webglcontextlost',e=>e.preventDefault());
   cv.addEventListener('webglcontextrestored',()=>{fitShadow(true);dirty=true;});
-  new ResizeObserver(()=>{W=stage.clientWidth;H=stage.clientHeight;if(!W||!H){W=0;return;}R.setSize(W,H,false);place();}).observe(stage);
+  const mctl=()=>{const c=document.getElementById('ctl');if(!c||c.hidden||!c.offsetWidth){CTL=null;return;}const a=stage.getBoundingClientRect(),r=c.getBoundingClientRect();CTL=[r.left-a.left,r.top-a.top,r.right-a.left,r.bottom-a.top];};
+  new ResizeObserver(()=>{W=stage.clientWidth;H=stage.clientHeight;if(!W||!H){W=0;return;}R.setSize(W,H,false);mctl();place();}).observe(stage);
   W=stage.clientWidth;H=stage.clientHeight;if(W&&H)R.setSize(W,H,false);else W=0;
 
   /* --- interface publique --- */
@@ -1894,10 +1907,11 @@ void main(){
   G.fitAll=ms=>fitTo(allPts(),ms==null?800:ms);
   G.fitRoute=ms=>fitTo(routePts()||allPts(),ms==null?900:ms);
   G.focus=(id,near)=>{const p=pins[id];if(!p)return;if(near&&W)frameOn(p.cx!=null?p.cx:p.x,p.cz!=null?p.cz:p.z,p.vr||.11,p.y0+.012,0,id);else go({tx:p.x,tz:p.z,d:Math.min(K.d,2.4)},700);};
-  G.setPad=(b,r,t,now)=>{P.b=b;P.r=r;P.t=t;if(now){P.cb=b;P.cr=r;P.ct=t;setProj();}dirty=true;};
+  G.setPad=(b,r,t,now)=>{P.b=b;P.r=r;P.t=t;mctl();if(now){P.cb=b;P.cr=r;P.ct=t;setProj();}dirty=true;};
   G.north=()=>{user();go({az:0},600);};
-  G.tilt=()=>{user();go({ph:K.ph<.4?.95:.12},700);};
-  G.view=top=>{user();go({ph:top?.12:.95},700);};
+  G.tilt=()=>{user();go(K.ph<.4?{ph:.95}:{ph:.12,az:0},700);};
+  // la vue de dessus est un plan : nord en haut
+  G.view=top=>{user();go(top?{ph:.12,az:0}:{ph:.95},700);};
   G.groundLL=(sx,sy)=>{const p=ground(sx,sy);return p?{la:OLAT-(p.z*1000+CYM)/KYM,lo:OLON+(p.x*1000+CXM)/KXM}:null;};
   G.touch=user;G.dbg={K,P,pins,cam,scene,R,go,get tw(){return tw;},get zoomS(){return zoomS;}};
   // Vue d'attente pendant le chargement, puis l'entrée : les épingles se plantent, la caméra descend sur la journée.
@@ -1922,12 +1936,13 @@ function fixDay(){if(S.day>=PLAN.length||(PLAN[S.day]&&PLAN[S.day].rest))S.day=M
 const planTv=P=>P.reduce((a,d)=>a+(d.tv||0),0);
 let rT=0;
 function schedRender(){clearTimeout(rT);rT=setTimeout(()=>{const a=document.activeElement;if(a&&a.closest&&a.closest('#tb')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){schedRender();return;}render();},40);}
+let LASTK=null;
 function replan(){
   const o=S.opt;
   const ids=M.filter(m=>!(o.skipDone&&S.done.includes(m.id))).map(m=>m.id);
   const oo={date:o.date,from:o.from,to:o.to,mode:o.mode,lunch:o.lunch!==false};
   const key=JSON.stringify([oo,ids.map(id=>{const m=BY[id];return [id,durOf(id),m.cl,m.o||0,m.oh||0,m.e||0,m.solo?1:0];})]);
-  const job=++OPT.job;let c=OPT.cache.get(key);
+  const job=++OPT.job,fresh=LASTK===null||LASTK===key;LASTK=key;let c=OPT.cache.get(key);
   if(!c){try{const x=JSON.parse(localStorage.getItem(KEY+'-plan')||'null');if(x&&x.k===key)c=x;}catch(e){}}
   if(c){const p=routesPlan(c.R,oo,S.dur);if(p){if(WK){WK.terminate();WK=null;}PLAN=p;OPT.busy=false;OPT.full=true;OPT.gain=c.gain;OPT.lb=c.lb;fixDay();return;}}
   PLAN=planDays(ids,oo,S.dur);fixDay();
@@ -1938,7 +1953,7 @@ function replan(){
     if(job!==OPT.job)return;
     const p=routesPlan(R,oo,S.dur);if(!p||planCost(p)>=planCost(PLAN))return;
     const was=PLAN.length;PLAN=p;fixDay();OPT.gain={days:base.days-p.length,tv:base.tv-planTv(p)};
-    if(p.length<was)flash('Itinéraire optimisé : '+plur(p.length,'jour')+' au lieu de '+base.days+'.',3400);
+    if(fresh&&p.length<was&&!(S.run&&!S.run.fin))flash('Itinéraire optimisé : '+plur(p.length,'jour')+' au lieu de '+base.days+'.',3400);
     schedRender();
   };
   const fin=(v,complete)=>{
@@ -2018,6 +2033,8 @@ const frn=x=>String(x).replace('.',',');
 const plur=(n,w)=>n+'\u00A0'+w+(n>1?'s':'');
 function activeRoute(){
   if(S.run&&!S.run.fin)return {ids:S.run.stops.map(s=>s.id),target:S.run.stops[S.run.splits.length].id,run:true};
+  // journée bouclée : la carte garde son parcours (tout en vert), même si le plan des jours restants a été recalculé
+  if(S.run&&S.run.fin&&S.tab==='run')return {ids:S.run.stops.map(s=>s.id),target:null,run:true};
   if(S.tab==='days'||S.tab==='run'){const d=PLAN[S.day];if(d&&d.stops.length)return {ids:d.stops.map(s=>s.id),target:null,run:false};}
   return null;
 }
@@ -2068,8 +2085,8 @@ function viewDays(){
     if(on){
       h+=`<ol class="stops${LA.stops?' draw':''}">`;
       d.stops.forEach((s,k)=>{
-        if(k)h+=`<li class="leg" style="--k:${k}">${s.lunch?'Déjeuner, '+s.lunch+'\u00A0min. ':''}${s.tr}\u00A0min de trajet, ${s.en}\u00A0min pour entrer</li>`;
-        h+=`<li class="stop${S.done.includes(s.id)?' isdone':''}${justDone(s.id)?' pop':''}" style="--k:${k}"><i></i><button data-a="peek" data-id="${s.id}"><time>${hm(s.arr)}</time><span class="sn">${esc(BY[s.id].s)}</span><span class="sd">${dh(s.dep-s.arr-s.en)}</span></button></li>`;
+        if(k){const w=s.arr-(d.stops[k-1].dep+s.lunch+s.tr);h+=`<li class="leg" style="--k:${k}">${s.lunch?'Déjeuner, '+s.lunch+'\u00A0min. ':''}${s.tr}\u00A0min de trajet${w>0?`, puis ${dh(w)} d'attente avant l'ouverture`:''}</li>`;}
+        h+=`<li class="stop${S.done.includes(s.id)?' isdone':''}${justDone(s.id)?' pop':''}" style="--k:${k}"><i></i><button data-a="peek" data-id="${s.id}"><time>${hm(s.arr)}</time><span class="sn">${esc(BY[s.id].s)}${s.en?`<small>${s.en}\u00A0min pour entrer</small>`:''}</span><span class="sd">${dh(s.dep-s.arr-s.en)}</span></button></li>`;
       });
       h+=`</ol><div class="actions"><button class="btn go" data-a="runday" data-i="${i}">Lancer le chrono</button></div>`;
     }
@@ -2082,9 +2099,10 @@ function viewRun(){
   if(r&&r.fin){
     const total=r.splits[r.splits.length-1],plan=r.stops[r.stops.length-1].pd*60000,pb=S.pb[r.key];
     return `<div class="hud"><span class="state">Journée terminée</span><div class="final">${fmtMs(total,true)}</div>
-      ${r.newPb?'<span class="record">Nouveau record</span>':''}
-      <p>${plur(r.stops.length,'musée')}. Le plan prévoyait ${fmtMs(plan)}, écart <span class="${total<=plan?'ahead':'late'}">${fmtMs(total-plan)}</span>.${pb&&!r.newPb?' Ton record sur ce parcours : '+fmtMs(pb)+'.':''}</p>
-      <button class="big" data-a="newrun">Choisir une autre journée</button></div>`;
+      ${r.newPb?`<span class="record">${r.firstPb?'Premier temps enregistré':'Nouveau record'}</span>`:''}
+      <p>${plur(r.stops.length,'musée')}, <span class="${total<=plan?'ahead':'late'}">${fmtMs(Math.abs(total-plan))} ${total<=plan?"d'avance":'de retard'}</span> sur les ${fmtMs(plan)} du plan.${pb&&!r.newPb?' Ton record sur ce parcours : '+fmtMs(pb)+'.':''}</p>
+      <button class="big" data-a="newrun">Choisir une autre journée</button>
+      <div class="hact"><button data-a="share">Partager mon temps</button></div></div>`;
   }
   if(r){
     const k=r.splits.length,cur=r.stops[k];
@@ -2140,7 +2158,7 @@ function viewList(){
   if(S.sel&&BY[S.sel])return detail(BY[S.sel]);
   return `<div class="find"><input id="q" type="search" placeholder="Chercher un musée" value="${esc(S.q)}" aria-label="Chercher un musée">
     <div class="seg" role="group" aria-label="Filtre">${[['all','Tous'],['todo','À faire'],['done','Faits']].map(x=>`<button data-a="flt" data-v="${x[0]}" aria-pressed="${S.flt===x[0]}">${x[1]}</button>`).join('')}</div></div>
-    <div class="actions">${S.pin?'<button class="btn quiet" data-a="pinmode">Déplacer ma position</button><button class="btn quiet" data-a="pinclear">Trier par arrondissement</button>':`<button class="btn quiet" data-a="pinmode">${S.pinMode?'Touche la maquette…':'Trier par distance depuis ma position'}</button>`}</div>
+    <div class="actions">${S.pinMode?'<button class="btn quiet" data-a="pinmode">Annuler</button>':S.pin?'<button class="btn quiet" data-a="pinmode">Déplacer ma position</button><button class="btn quiet" data-a="pinclear">Trier par arrondissement</button>':`<button class="btn quiet" data-a="locate"${S.locating?' disabled':''}>${S.locating?'Recherche de ta position…':'Trier par distance depuis ma position'}</button>`}</div>
     <p class="note" style="margin-top:12px">Sur la carte, chaque musée est le bâtiment au toit rouge. Son toit passe au vert quand tu l'as fait. Touche le nom d'un monument pour lire sa fiche.</p>
     <div id="rows"></div>
     <h3>Monuments dessinés sur la carte</h3>
@@ -2164,18 +2182,19 @@ function fillRows(){
 let lastKey=null;
 function render(){
   for(const t of ['days','run','list']){const b=$('#t-'+t);b.setAttribute('aria-selected',String(S.tab===t));b.tabIndex=S.tab===t?0:-1;}
+  $('#tb').setAttribute('aria-labelledby','t-'+S.tab);
   $('#t-run').classList.toggle('live',!!(S.run&&!S.run.fin));
   const tb=$('#tb'),key=S.tab+'|'+(S.tab==='list'?S.sel||'':''),keep=key===lastKey?tb.scrollTop:0;lastKey=key;
   tb.innerHTML=S.tab==='days'?viewDays():S.tab==='run'?viewRun():viewList();countUp(tb);
   if(S.tab==='list'&&!S.sel)fillRows();
   tb.scrollTop=keep;
   const n=S.done.length;$('#pn').textContent=n+'/'+M.length;$('#ring').setAttribute('stroke-dashoffset',String(75.4*(1-n/M.length)));
-  toast();sync3D();tick();
+  toast();sync3D();tick();updTally();
 }
 let hintOn=false,noteTxt='',noteT=0;
 function toast(){
   const el=$('#toast');
-  if(S.pinMode){el.textContent='Touche la maquette là où tu te trouves.';el.hidden=false;}
+  if(S.pinMode){el.textContent=S.pinMsg||'Touche la maquette là où tu te trouves.';el.hidden=false;}
   else if(noteTxt){el.textContent=noteTxt;el.hidden=false;}
   else if(hintOn){el.textContent=cityFailed?'La carte détaillée n\'a pas pu se charger. Les épingles et les parcours fonctionnent quand même.':COARSE?'Glisse pour te déplacer. Pince pour zoomer, pivote avec deux doigts.':'Glisse pour te déplacer, molette pour zoomer, clic droit pour pivoter.';el.hidden=false;}
   else el.hidden=true;
@@ -2279,6 +2298,17 @@ function tick(){
   const tgt=r.stops[r.splits.length].pd*60000-e,m=$('#marge');
   if(m){m.className='marge '+(tgt>=0?'ahead':'late');m.textContent=(tgt>=0?'Marge de ':'Retard de ')+fmtMs(Math.abs(tgt))+' sur le plan';}
 }
+// Partager le temps d'une journée bouclée : feuille de partage du téléphone, sinon copie du texte
+function shareRun(){
+  const r=S.run;if(!r||!r.fin)return;
+  const total=r.splits[r.splits.length-1],plan=r.stops[r.stops.length-1].pd*60000,gap=fmtMs(Math.abs(total-plan))+(total<=plan?" d'avance":' de retard');
+  const txt='Speedrun Musée Paris : '+listFr(r.stops.map(s=>BY[s.id].s))+' en '+fmtMs(total)+', '+gap+' sur le plan.';
+  const url=/^https?:$/.test(location.protocol)&&!/claude|anthropic|localhost|^127\./.test(location.hostname)?location.origin+location.pathname:'';
+  const no=()=>flash("Le partage n'est pas possible ici.",2800);
+  const copy=()=>{try{navigator.clipboard.writeText(txt+(url?' '+url:'')).then(()=>flash('Résultat copié.',2400),no);}catch(e){no();}};
+  if(navigator.share)navigator.share(url?{title:'Speedrun Musée Paris',text:txt,url}:{title:'Speedrun Musée Paris',text:txt}).catch(e=>{if(!e||e.name!=='AbortError')copy();});
+  else copy();
+}
 function startRun(i){
   const d=PLAN[i];if(!d||d.rest||!d.stops.length)return;
   const a0=d.stops[0].arr;
@@ -2291,10 +2321,10 @@ function split(){
   if(!S.done.includes(r.stops[k].id))S.done.push(r.stops[k].id);
   if(r.splits.length===r.stops.length){
     r.fin=true;const total=r.splits[r.splits.length-1];
-    if(!S.pb[r.key]||total<S.pb[r.key]){r.newPb=true;S.pb[r.key]=total;}
+    if(!S.pb[r.key]||total<S.pb[r.key]){r.newPb=true;r.firstPb=!S.pb[r.key];S.pb[r.key]=total;}
   }
   replan();save();render();
-  if(r.fin)G.fitAll();else G.focus(r.stops[k+1].id);
+  if(r.fin)G.fitRoute();else G.focus(r.stops[k+1].id);
 }
 function undoSplit(){
   const r=S.run;if(!r||r.fin||!r.splits.length)return;
@@ -2337,6 +2367,19 @@ function select(id){
   S.sel=id;S.mon=null;S.tab='list';if(!wide()&&snap==='peek')setSnap('half');
   render();G.focus(id,true);
 }
+function locate(){
+  const tap=msg=>{S.locating=false;S.pinMode=true;S.pinMsg=msg||'';if(!wide())setSnap('peek');render();};
+  if(!navigator.geolocation){tap();return;}
+  S.locating=true;render();
+  let over=false;const end=()=>{if(over)return false;over=true;clearTimeout(tm);return true;};
+  const tm=setTimeout(()=>{if(end())tap('Position introuvable. Touche la maquette là où tu te trouves.');},12000);
+  try{navigator.geolocation.getCurrentPosition(p=>{
+      if(!end())return;const la=p.coords.latitude,lo=p.coords.longitude;
+      if(Math.abs(wx(lo))<11.5&&Math.abs(wz(la))<7.6){S.locating=false;S.pin={la,lo};S.pinMode=false;S.sel=null;S.tab='list';render();G.focusLL(lo,la);}
+      else tap('Tu es hors de la carte. Touche la maquette là où tu seras.');
+    },()=>{if(end())tap();},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});}
+  catch(e){if(end())tap();}
+}
 G.onTap=(x,y,id)=>{
   if(S.pinMode){const p=G.groundLL(x,y);if(p){S.pin=p;S.pinMode=false;S.sel=null;S.tab='list';render();}return;}
   if(!id){const q=G.groundLL&&G.groundLL(x,y),e=MBY.eiffel;if(q&&Math.hypot((q.lo-e.lo)*73211,(q.la-e.la)*111319)<350){adminTap();return;}}
@@ -2355,7 +2398,9 @@ document.addEventListener('click',e=>{
   else if(a==='back'){S.sel=null;S.mon=null;render();G.fitAll();}
   else if(a==='done'){JUST={id,t:performance.now()};S.done=S.done.includes(id)?S.done.filter(x=>x!==id):S.done.concat(id);replan();save();render();}
   else if(a==='dur'){const c=Math.min(480,Math.max(15,durOf(id)+(+v)));S.dur[id]=c;if(c===BY[id].d)delete S.dur[id];replan();save();render();}
-  else if(a==='pinmode'){S.pinMode=!S.pinMode;if(S.pinMode&&!wide())setSnap('peek');render();}
+  else if(a==='pinmode'){S.pinMode=!S.pinMode;S.pinMsg='';if(S.pinMode&&!wide())setSnap('peek');render();}
+  else if(a==='locate')locate();
+  else if(a==='share')shareRun();
   else if(a==='pinclear'){S.pin=null;S.pinMode=false;render();}
   else if(a==='mode'){S.opt.mode=v;replan();save();render();G.fitRoute();}
   else if(a==='day'){S.day=+b.dataset.i;S.sel=null;render();G.fitRoute();}
@@ -2365,6 +2410,11 @@ document.addEventListener('click',e=>{
   else if(a==='abort'){S.run=null;save();render();G.fitRoute();}
   else if(a==='newrun'){S.run=null;S.tab='days';save();render();G.fitRoute();}
   else if(a==='flt'){S.flt=v;render();}
+});
+// onglets au clavier : flèches gauche et droite, Début, Fin
+document.querySelector('.tabs').addEventListener('keydown',e=>{
+  const T=['days','run','list'],i=T.indexOf(S.tab),j=e.key==='ArrowRight'?(i+1)%3:e.key==='ArrowLeft'?(i+2)%3:e.key==='Home'?0:e.key==='End'?2:-1;
+  if(j<0)return;e.preventDefault();const b=document.getElementById('t-'+T[j]);b.click();b.focus();
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;fillRows();}});
 document.addEventListener('change',e=>{
@@ -2387,9 +2437,21 @@ $('#b-fit').onclick=()=>{if(G.touch)G.touch();if(activeRoute())G.fitRoute();else
 /* ---------- écran d'accueil : l'objectif du jeu ---------- */
 let introOpen=false,cityDone=false;
 function play(){G.intro();hintOn=true;toast();setTimeout(()=>{if(hintOn){hintOn=false;toast();}},7000);}
+function introTally(){
+  const real=PLAN.filter(d=>!d.rest&&d.stops.length),n=S.done.length,left=M.length-n,visit=real.reduce((x,d)=>x+d.visit,0);
+  const nj=`<span class="ct" data-k="itj" data-v="${real.length}">${real.length}</span>\u00A0jour${real.length>1?'s':''}`;
+  const t=!left?`Les ${M.length} musées sont faits.`:n?`${n} sur ${M.length} déjà faits. Il reste ${plur(left,'musée')}, en ${nj}.`:`${nj} au programme, ${Math.round(visit/60)}\u00A0h de visite.`;
+  return t+(left&&OPT.busy?`<span class="srch">Recherche d'un itinéraire plus court…</span>`:'');
+}
+function updTally(){
+  const el=document.querySelector('#intro:not([hidden]):not(.out) .tally');if(!el)return;
+  const h=introTally();if(el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h;countUp(el);
+}
+// pendant l'accueil, seule la maquette se devine derrière la carte : panneau, en-tête et boutons s'effacent (et sortent du parcours clavier)
+function chrome(on){document.body.classList.toggle('introon',!on);for(const q of ['#sheet','.top','#ctl']){const e=document.querySelector(q);if(e)e.inert=!on;}}
 function showIntro(){
   const el=$('#intro'),real=PLAN.filter(d=>!d.rest&&d.stops.length),n=S.done.length,left=M.length-n,visit=real.reduce((x,d)=>x+d.visit,0);
-  const tally=!left?`Les ${M.length} musées sont faits.`:n?`${n} sur ${M.length} déjà faits. Il reste ${plur(left,'musée')}, en ${plur(real.length,'jour')}.`:`${plur(real.length,'jour')} au programme, ${Math.round(visit/60)}\u00A0h de visite.`;
+  const tally=introTally();
   el.innerHTML=`<div class="card">
     <div class="plaque"><span class="arr">${M.length} musées</span><h2 id="intro-t">Speedrun Musée Paris</h2></div>
     <p class="goal">L'objectif : visiter ${M.length} musées de Paris en un minimum de jours.</p>
@@ -2398,13 +2460,13 @@ function showIntro(){
       <li><i>2</i><span><b>Lance le chrono.</b> Le jour venu, démarre-le au premier musée et valide chaque sortie.</span></li>
       <li><i>3</i><span><b>Bats le plan.</b> Termine chaque journée en avance sur l'horaire prévu, puis améliore ton record.</span></li>
     </ol>
-    <p class="tally">${tally}</p>
+    <p class="tally" aria-live="polite">${tally}</p>
     <button class="btn go" data-a="go">${n&&left?'Reprendre':'Commencer'}</button></div>`;
-  el.hidden=false;el.classList.remove('out');introOpen=true;
+  el.hidden=false;el.classList.remove('out');introOpen=true;chrome(false);countUp(el);
   const b=el.querySelector('button');if(b)b.focus({preventScroll:true});
 }
 function hideIntro(){
-  if(!introOpen)return;introOpen=false;
+  if(!introOpen)return;introOpen=false;chrome(true);
   const el=$('#intro');el.classList.add('out');setTimeout(()=>{if(!introOpen)el.hidden=true;},REDUCE?0:380);
   if(cityDone)play();
 }
