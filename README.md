@@ -5,6 +5,7 @@ Une carte gravée de Paris en 3D pour visiter 43 musées de la capitale : le sit
 - Carte en 3D dans le style d'un plan ancien : papier, encre, hachures.
 - Musées et monuments dessinés un par un, d'un trait plus fin que le reste de la ville : toits à la Mansart avec lucarnes et cheminées, corniches, portes, dômes, flèches, colonnades, arcs-boutants de Notre-Dame, verrière et horloges d'Orsay, pavillons du Louvre, Grande Arche évidée, groupes sculptés et étoile de l'Arc de triomphe, dômes blancs du Sacré-Cœur.
 - Quelques repères en plus : arc du Carrousel, pylônes du pont Alexandre-III, fontaine Stravinsky, Lion de Belfort, fontaines de la Concorde et de Saint-Sulpice.
+- Épingles : une aiguille d'encre fine, plantée dans le toit du musée, et une tête en médaillon émaillé (cerclage blanc, champ rouge, pictogramme de musée) qui passe au vert avec une coche quand le musée est fait ; celles des musées hors du trajet du jour s'effacent.
 - Toucher un musée ou un monument le cadre en entier sur la carte, et tourne la carte vers sa façade principale quand elle est cachée.
 - Une fiche par musée : description, œuvres à voir, adresse, métro, horaires (y compris quand ils changent le week-end).
 - Une fiche pour vingt monuments, ouverte en touchant leur nom sur la carte.

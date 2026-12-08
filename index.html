@@ -751,17 +751,51 @@ function init3D(){
   const U={uMode:{value:0},uA:{value:new T.Color()},uB:{value:new T.Color()},uG:{value:new T.Color()},uSun:{value:SUN}};
 
   /* --- épingles --- */
-  const stemG=new T.CylinderGeometry(.012,.012,1,8).translate(0,.5,0),headG=new T.SphereGeometry(.085,28,18);
-  const stemM=new T.MeshStandardMaterial({color:0xffffff,roughness:.4,metalness:.4});
+  const stemG=new T.CylinderGeometry(.0072,.0036,1,6,1,true).translate(0,.5,0),headG=new T.PlaneGeometry(1,1),baseG=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  const stemM=new T.MeshBasicMaterial({color:0xffffff});
+  const INK=new T.Color(),INKM=new T.Color(),RIM=C('#FFFCF3'),PAPER=C('#EFE4C8');
+  // la tête : un médaillon toujours tourné vers nous, dessiné au pixel près (bords lissés), quelle que soit la distance
+  const BADGE_V='varying vec2 vP;void main(){vP=position.xy*2.;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);mv.xy+=position.xy*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*mv;}';
+  const BADGE_F=`uniform vec3 uCol,uInk,uRim;uniform float uDone,uKind,uOp;varying vec2 vP;
+float sg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
+float bx(vec2 p,vec2 c,vec2 h){vec2 d=abs(p-c)-h;return length(max(d,0.))+min(max(d.x,d.y),0.);}
+void main(){
+  vec2 p=vP;float r=length(p),aa=max(fwidth(r),.002)*1.15;
+  float body=1.-smoothstep(.70-aa,.70+aa,r),rim=1.-smoothstep(.635-aa,.635+aa,r),fld=1.-smoothstep(.50-aa,.50+aa,r);
+  vec3 f=uCol*mix(.80,1.10,smoothstep(-.5,.5,p.y));
+  f*=mix(1.,.80,smoothstep(.34,.50,r));
+  vec2 h=p-vec2(-.16,.25);h=vec2(h.x*.86+h.y*.5,-h.x*.5+h.y*.86);
+  f=mix(f,vec3(1.),(1.-smoothstep(.2,1.,length(h/vec2(.25,.10))))*.30);
+  if(uKind<.5){
+    float t=bx(p,vec2(0.,-.225),vec2(.30,.035));
+    t=min(t,bx(p,vec2(-.19,-.065),vec2(.036,.125)));t=min(t,bx(p,vec2(0.,-.065),vec2(.036,.125)));t=min(t,bx(p,vec2(.19,-.065),vec2(.036,.125)));
+    t=min(t,bx(p,vec2(0.,.088),vec2(.285,.03)));
+    t=min(t,max(.128-p.y,(p.y-.30+abs(p.x)*.53)*.88));
+    f=mix(f,uRim,(1.-smoothstep(-aa*.6,aa*.6,t))*(1.-uDone));
+    vec2 A=vec2(-.25,.01),B=vec2(-.075,-.165),D=vec2(.26,.19);float l1=distance(A,B),l2=distance(B,D),L=(l1+l2)*uDone,dk=9.;
+    if(L>0.){dk=sg(p,A,A+(B-A)*min(1.,L/l1));if(L>l1)dk=min(dk,sg(p,B,B+(D-B)*min(1.,(L-l1)/l2)));}
+    f=mix(f,uRim,1.-smoothstep(.078-aa,.078+aa,dk));
+  }else{
+    f=mix(f,uInk,1.-smoothstep(.15-aa,.15+aa,r));
+  }
+  vec3 c=mix(mix(uInk,uRim,rim),f,fld);
+  float sh=(1.-smoothstep(.52,.98,length((p-vec2(.03,-.10))*vec2(1.,1.1))))*.34,a=body+(1.-body)*sh;
+  gl_FragColor=linearToOutputTexel(vec4((c*body+uInk*.55*sh*(1.-body))/max(a,1e-4),a*uOp));
+}`;
+  const mkBadge=(col,kind)=>{const m=new T.ShaderMaterial({uniforms:{uCol:{value:col.clone()},uInk:{value:INK},uRim:{value:RIM},uDone:{value:0},uKind:{value:kind||0},uOp:{value:1}},vertexShader:BADGE_V,fragmentShader:BADGE_F,transparent:true,depthWrite:false,depthTest:false});m.extensions.derivatives=true;m.color=m.uniforms.uCol.value;return m;};
+  // le pied : la piqûre de l'aiguille dans le toit, avec son ombre
+  const baseM=new T.ShaderMaterial({uniforms:{uInk:{value:INK}},vertexShader:'varying vec2 vP;void main(){vP=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform vec3 uInk;varying vec2 vP;void main(){float r=length(vP),aa=max(fwidth(r),.002);float d=1.-smoothstep(.2-aa,.2+aa,r);gl_FragColor=linearToOutputTexel(vec4(uInk,d*.8+(1.-d)*(1.-smoothstep(.18,1.,r))*.22));}',transparent:true,depthWrite:false});
+  baseM.extensions.derivatives=true;
   const pins={},rank=M.slice().sort((a,b)=>a.lo-b.lo).map(m=>m.id);
   M.forEach(m=>{
     const g=new T.Group();g.position.set(wx(m.lo),0,wz(m.la));
-    const stem=new T.Mesh(stemG,stemM);g.add(stem);
-    const hmat=new T.MeshStandardMaterial({color:C(ST.pin[0]),roughness:.3,metalness:.05});hmat.emissive=hmat.color;hmat.emissiveIntensity=0;
-    const head=new T.Mesh(headG,hmat);g.add(head);
+    const smat=new T.MeshBasicMaterial({color:0x3B2C20}),stem=new T.Mesh(stemG,smat);g.add(stem);
+    const hmat=mkBadge(C(ST.pin[0]),0),head=new T.Mesh(headG,hmat);head.renderOrder=2;g.add(head);
+    const base=new T.Mesh(baseG,baseM);base.position.y=.004;base.renderOrder=1;g.add(base);
     scene.add(g);
     const el=document.createElement('div');el.className='lab';el.innerHTML='<b></b><span>'+esc(m.s)+'</span>';box.appendChild(el);
-    pins[m.id]={id:m.id,min:m.d,g,stem,head,hmat,rmat:null,wmat:null,x:g.position.x,z:g.position.z,y0:0,h:pinH(m.d),th:pinH(m.d),k:-1,hs:1,ths:1,tcol:RED,delay:350+rank.indexOf(m.id)*34,
+    pins[m.id]={id:m.id,min:m.d,g,stem,head,hmat,smat,base,dn:0,tdn:0,sm:0,muted:false,rmat:null,wmat:null,x:g.position.x,z:g.position.z,y0:0,h:pinH(m.d),th:pinH(m.d),k:-1,hs:1,ths:1,tcol:RED,delay:350+rank.indexOf(m.id)*34,
       lab:{el,b:el.firstChild,sp:el.lastChild,w:60,vis:false,only:false}};
   });
   const LMK=[],TOWNS=[];
@@ -801,12 +835,13 @@ function init3D(){
     confs.forEach((m,i)=>{m.count=cn[i];m.visible=cn[i]>0;if(cn[i])m.instanceMatrix.needsUpdate=true;});
     if(now>fxUntil)parts.length=0;
   }
-  const ringG=new T.RingGeometry(.15,.185,48).rotateX(-Math.PI/2);
+  const ringG=new T.RingGeometry(.158,.172,64).rotateX(-Math.PI/2);
   const selRing=new T.Mesh(ringG,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}));selRing.visible=false;scene.add(selRing);
   const tgtRing=new T.Mesh(ringG,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false}));tgtRing.visible=false;scene.add(tgtRing);
   const me=new T.Group();
-  {const c=new T.Mesh(new T.ConeGeometry(.055,.24,20).rotateX(Math.PI).translate(0,.12,0),stemM);me.add(c);
-   const s=new T.Mesh(new T.SphereGeometry(.075,24,16),new T.MeshStandardMaterial({color:C('#FFC928'),roughness:.35}));s.position.y=.3;me.add(s);}
+  {const c=new T.Mesh(stemG,stemM);c.scale.set(1.25,.3,1.25);me.add(c);
+   const s=new T.Mesh(headG,mkBadge(C('#FFC928'),1));s.position.y=.3;s.scale.setScalar(.243*.95);s.renderOrder=2;me.add(s);
+   const b=new T.Mesh(baseG,baseM);b.position.y=.004;b.scale.setScalar(.12);me.add(b);}
   me.visible=false;scene.add(me);
 
   /* --- le style : tout ce qui ne dépend pas des données de la ville --- */
@@ -821,7 +856,7 @@ function init3D(){
     const p=skyG.attributes.position,col=skyG.attributes.color;
     for(let i=0;i<p.count;i++){c.copy(hor).lerp(zen,Math.pow(Math.max(0,p.getY(i)),.6));col.setXYZ(i,c.r,c.g,c.b);}col.needsUpdate=true;
     RED.copy(C(s.pin[0]));GREEN.copy(C(s.pin[1]));MUTE.copy(C(s.pin[2]));stemM.color.copy(C(s.pin[3]));
-    for(const id in pins)pins[id].hmat.emissiveIntensity=s.pinE||0;
+    INK.copy(C(s.pin[3]));INKM.copy(INK).lerp(PAPER,.5);for(const id in pins)pins[id].sm=-1;
     segM.color.copy(C(s.route));tgtRing.material.color.copy(C(s.route));selRing.material.color.copy(C(s.ring));
     MW=s.mus.wall?C(s.mus.wall):null;
     U.uMode.value=s.fac||0;U.uA.value.copy(C(s.facA||'#000000'));U.uB.value.copy(C(s.facB||'#000000'));U.uG.value.copy(C(s.facG||'#000000'));
@@ -1583,10 +1618,10 @@ function init3D(){
     {const t=K.ph<.4;if(t!==G.top2d){G.top2d=t;$('#b-3d').setAttribute('aria-pressed',String(!t));$('#b-2d').setAttribute('aria-pressed',String(t));}}
   }
   // Hauteur des épingles : à peu près constante à l'écran, proportionnelle à la durée, bornée dans la maquette.
-  const hpx=min=>(COARSE?40:46)+(COARSE?92:104)*Math.pow(Math.min(min,480)/420,.6);
+  const hpx=min=>(COARSE?30:34)+(COARSE?62:70)*Math.pow(Math.min(min,480)/420,.6);
   function retarget(){
     if(!H)return;const ppk=H/(2*TAN*K.d);
-    for(const id in pins){const p=pins[id],b=pinH(p.min);p.th=Math.min(1.5*b,Math.max(.1*b,hpx(p.min)/ppk));}
+    for(const id in pins){const p=pins[id],b=pinH(p.min);p.th=Math.min(1.5*b,Math.max(.01,hpx(p.min)/ppk))*(p.muted?.5:1);}
   }
   const proj=(x,y,z)=>{v3.set(x,y,z).project(cam);return v3.z>1||v3.z<-1?null:[(v3.x+1)/2*W,(1-v3.y)/2*H];};
   function ground(sx,sy){
@@ -1657,6 +1692,7 @@ function init3D(){
   function labels(){
     const placed=[],hit=(r,skip)=>{for(const q of placed)if(q!==skip&&r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])return true;return false;};
     const head=p=>p.k>=1?proj(p.x,p.y0+p.h*(p.rmat?ZK:1)+.085*p.hs*zoomS+.01,p.z):null,inView=a=>a&&a[0]>-20&&a[0]<W+20&&a[1]>P.ct+24&&a[1]<H+10;
+    {const pk=H/(2*TAN*K.d);for(const it of order){const p=it.p;if(p.k<1||p.muted)continue;const c=proj(p.x,p.y0+p.h*(p.rmat?ZK:1),p.z);if(!inView(c))continue;const R=Math.min(24,Math.max(5,.085*p.hs*zoomS*pk))*.92;placed.push([c[0]-R,c[1]-R,c[0]+R,c[1]+R]);}}
     // 1) pastilles numérotées du parcours, posées sur leur épingle
     const num=[];
     for(const it of order){
@@ -1709,7 +1745,7 @@ function init3D(){
     optional=!st.route;
     for(const id in pins){
       const p=pins[id],done=st.done.has(id),muted=!!st.route&&!rs.has(id)&&id!==st.sel&&id!==hoverId;
-      p.min=st.minOf(id);p.tcol=muted?MUTE:done?GREEN:RED;p.ths=id===st.sel?1.38:muted?.7:1;
+      p.min=st.minOf(id);p.tcol=muted?MUTE:done?GREEN:RED;p.ths=id===st.sel?1.38:muted?.62:1;p.tdn=done?1:0;p.muted=muted;
       p.lab.el.classList.toggle('done',done);
     }
     retarget();
@@ -1769,15 +1805,17 @@ function init3D(){
     for(const id in pins){
       const p=pins[id];
       const k=introDone?1:Math.min(1,Math.max(0,(now-t0-p.delay)/560));
-      const dH=p.th-p.h,dS=p.ths-p.hs,c=p.hmat.color,t=p.tcol,dC=Math.abs(c.r-t.r)+Math.abs(c.g-t.g)+Math.abs(c.b-t.b);
-      const ch=k!==p.k||Math.abs(dH)>.001||Math.abs(dS)>.002||dC>.003;
+      const dH=p.th-p.h,dS=p.ths-p.hs,c=p.hmat.color,t=p.tcol,dC=Math.abs(c.r-t.r)+Math.abs(c.g-t.g)+Math.abs(c.b-t.b),dD=p.tdn-p.dn,dM=(p.muted?1:0)-p.sm;
+      const ch=k!==p.k||Math.abs(dH)>.001||Math.abs(dS)>.002||dC>.003||Math.abs(dD)>.004||Math.abs(dM)>.01;
       if(ch||need){
         if(ch)moving=true;
         p.k=k;p.h=Math.abs(dH)>.001&&!REDUCE?p.h+dH*.2:p.th;p.hs=Math.abs(dS)>.002&&!REDUCE?p.hs+dS*.25:p.ths;
         if(dC>.003&&!REDUCE)c.lerp(t,.25);else c.copy(t);
         if(p.rmat)p.rmat.color.copy(c).lerp(ROOFW,.22);
+        p.dn=Math.abs(dD)>.004&&!REDUCE&&p.sm>=0?p.dn+dD*.11:p.tdn;p.hmat.uniforms.uDone.value=p.dn;
+        p.sm=Math.abs(dM)>.01&&!REDUCE&&p.sm>=0?p.sm+dM*.2:(p.muted?1:0);p.smat.color.copy(INK).lerp(INKM,p.sm);p.hmat.uniforms.uOp.value=1-.12*p.sm;
         const e=k>=1?1:k<=0?0:back(k),hh=Math.max(.001,p.h*e*(p.rmat?ZK:1)),sc=Math.max(.001,p.hs*zoomS*Math.min(1,k*2.5));
-        p.stem.scale.set(zoomS,hh,zoomS);p.head.position.y=hh;p.head.scale.setScalar(sc);
+        p.stem.scale.set(zoomS,hh,zoomS);p.head.position.y=hh;p.head.scale.setScalar(sc*.243);p.base.scale.setScalar(Math.max(.001,zoomS*.12*Math.min(1,k*3)*(1-.3*p.sm)));
       }
     }
     if(!introDone&&now-t0>350+37*34+620)introDone=true;
