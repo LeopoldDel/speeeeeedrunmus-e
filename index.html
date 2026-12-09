@@ -54,7 +54,6 @@ button:disabled{opacity:.45;cursor:default}
 .lab.only b{margin:0}
 .lab.done{background:var(--frame)}
 .lab.done b{color:var(--frame)}
-.lab.me{background:var(--runner);color:var(--ink);box-shadow:0 0 0 1.5px var(--ink),0 3px 8px rgba(16,28,48,.3)}
 .loader{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);width:min(250px,68%);padding:13px 16px 15px;border-radius:14px;background:rgba(255,255,255,.94);box-shadow:0 6px 24px rgba(16,28,48,.18);font-weight:700;font-size:15px}
 .loader i{display:block;height:6px;margin-top:10px;border-radius:3px;background:#E5E9EF;overflow:hidden}
 .loader u{display:block;height:100%;width:0;background:var(--plaque);transition:width .25s}
@@ -689,7 +688,7 @@ const wx=lo=>((lo-OLON)*KXM-CXM)/1000, wz=la=>(-(la-OLAT)*KYM-CYM)/1000;
 // Hauteur d'une épingle selon la durée de visite.
 const pinH=min=>0.34+1.5*Math.pow(Math.min(min,480)/420,0.6);
 
-let S={tab:'days',sel:null,mon:null,pin:null,pinMode:false,day:0,q:'',flt:'all',optsOpen:false,done:[],dur:{},pb:{},run:null,style:null,
+let S={tab:'days',sel:null,mon:null,day:0,q:'',flt:'all',optsOpen:false,done:[],dur:{},pb:{},run:null,style:null,
   opt:{date:todayISO(),from:600,to:1080,mode:'metro',skipDone:true,lunch:true}};
 let PLAN=[];
 const durOf=id=>S.dur[id]||BY[id].d;
@@ -759,7 +758,6 @@ function init3D(){
 
   /* --- épingles --- */
   const stemG=new T.CylinderGeometry(.0072,.0036,1,6,1,true).translate(0,.5,0),headG=new T.PlaneGeometry(1,1),baseG=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
-  const stemM=new T.MeshBasicMaterial({color:0xffffff});
   const INK=new T.Color(),INKM=new T.Color(),RIM=C('#FFFCF3'),PAPER=C('#EFE4C8');
   // la tête : un médaillon toujours tourné vers nous, dessiné au pixel près (bords lissés), quelle que soit la distance
   const BADGE_V='varying vec2 vP;void main(){vP=position.xy*2.;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);mv.xy+=position.xy*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*mv;}';
@@ -807,9 +805,7 @@ void main(){
   });
   const LMK=[],TOWNS=[];
   const mkText=(cls,txt)=>{const el=document.createElement('div');el.className=cls;el.textContent=txt;box.appendChild(el);return {el,w:70,vis:false,only:false};};
-  const meEl=document.createElement('div');meEl.className='lab me';meEl.innerHTML='<b></b><span>Toi</span>';box.appendChild(meEl);
-  const meLab={el:meEl,w:20,vis:false,only:false};
-  function measure(){for(const id in pins){const L=pins[id].lab;L.w=L.sp.offsetWidth||L.w;}LMK.concat(TOWNS).forEach(l=>{l.lab.w=l.lab.el.offsetWidth||l.lab.w;});meLab.w=meEl.lastChild.offsetWidth||20;dirty=true;}
+  function measure(){for(const id in pins){const L=pins[id].lab;L.w=L.sp.offsetWidth||L.w;}LMK.concat(TOWNS).forEach(l=>{l.lab.w=l.lab.el.offsetWidth||l.lab.w;});dirty=true;}
 
   /* --- fil du parcours, coureur, repères au sol --- */
   const segG=new T.CylinderGeometry(.017,.017,1,10).translate(0,.5,0),segM=new T.MeshStandardMaterial({color:0xffffff,roughness:.45,metalness:.1});
@@ -845,11 +841,6 @@ void main(){
   const ringG=new T.RingGeometry(.158,.172,64).rotateX(-Math.PI/2);
   const selRing=new T.Mesh(ringG,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}));selRing.visible=false;scene.add(selRing);
   const tgtRing=new T.Mesh(ringG,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false}));tgtRing.visible=false;scene.add(tgtRing);
-  const me=new T.Group();
-  {const c=new T.Mesh(stemG,stemM);c.scale.set(1.25,.3,1.25);me.add(c);
-   const s=new T.Mesh(headG,mkBadge(C('#FFC928'),1));s.position.y=.3;s.scale.setScalar(.243*.95);s.renderOrder=2;me.add(s);
-   const b=new T.Mesh(baseG,baseM);b.position.y=.004;b.scale.setScalar(.12);me.add(b);}
-  me.visible=false;scene.add(me);
 
   /* --- le style : tout ce qui ne dépend pas des données de la ville --- */
   const CITY={};
@@ -862,7 +853,7 @@ void main(){
     sun.color.copy(C(s.sun[0]));sun.intensity=s.sun[1];SUN.set(s.dir[0],s.dir[1],s.dir[2]).normalize();sun.castShadow=!!s.shadow;
     const p=skyG.attributes.position,col=skyG.attributes.color;
     for(let i=0;i<p.count;i++){c.copy(hor).lerp(zen,Math.pow(Math.max(0,p.getY(i)),.6));col.setXYZ(i,c.r,c.g,c.b);}col.needsUpdate=true;
-    RED.copy(C(s.pin[0]));GREEN.copy(C(s.pin[1]));MUTE.copy(C(s.pin[2]));stemM.color.copy(C(s.pin[3]));
+    RED.copy(C(s.pin[0]));GREEN.copy(C(s.pin[1]));MUTE.copy(C(s.pin[2]));
     INK.copy(C(s.pin[3]));INKM.copy(INK).lerp(PAPER,.5);for(const id in pins)pins[id].sm=-1;
     segM.color.copy(C(s.route));tgtRing.material.color.copy(C(s.route));selRing.material.color.copy(C(s.ring));
     MW=s.mus.wall?C(s.mus.wall):null;
@@ -1730,7 +1721,6 @@ void main(){
       if(!it.must&&hit(r)){off(L);continue;}
       placed.push(r);on(L,x,y,false);
     }
-    if(me.visible){const a=proj(me.position.x,.4*zoomS,me.position.z);if(a){const w=meLab.w+14;on(meLab,a[0]-w/2,a[1]-26,false);placed.push([a[0]-w/2,a[1]-26,a[0]+w/2,a[1]]);}else off(meLab);}else off(meLab);
     // 4) monuments, puis noms des communes voisines
     const ppk=H/(2*TAN*K.d),text=(l,ok,dy)=>{
       const a=ok&&proj(l.x,l.y+.02,l.z);
@@ -1774,7 +1764,6 @@ void main(){
     prevDone=new Set(st.done);
     const sp=st.sel&&pins[st.sel];selRing.visible=!!sp;if(sp)selRing.position.set(sp.x,sp.y0+.004,sp.z);
     const tp=st.route&&st.route.target&&pins[st.route.target];tgtRing.visible=!!tp;if(tp)tgtRing.position.set(tp.x,tp.y0+.005,tp.z);
-    me.visible=!!st.pin;if(st.pin)me.position.set(wx(st.pin.lo),0,wz(st.pin.la));
     ambUntil=performance.now()+9000;dirty=true;
   }
   function updThread(now){
@@ -1802,7 +1791,6 @@ void main(){
     }else bead.visible=false;
     selRing.scale.setScalar(zoomS);
     if(tgtRing.visible){const u=REDUCE||now>ambUntil?.25:(now%1500)/1500;tgtRing.scale.setScalar(zoomS*(1+u*1.5));tgtRing.material.opacity=.85*(1-u);}
-    me.scale.setScalar(zoomS);
   }
   function frame(now){
     requestAnimationFrame(frame);
@@ -2038,7 +2026,7 @@ function activeRoute(){
   if(S.tab==='days'||S.tab==='run'){const d=PLAN[S.day];if(d&&d.stops.length)return {ids:d.stops.map(s=>s.id),target:null,run:false};}
   return null;
 }
-function sync3D(){G.sync({done:new Set(S.done),sel:S.sel,route:activeRoute(),pin:S.pin,minOf:durOf});}
+function sync3D(){G.sync({done:new Set(S.done),sel:S.sel,route:activeRoute(),minOf:durOf});}
 
 /* ---------- vues ---------- */
 const listFr=a=>a.length>1?a.slice(0,-1).join(', ')+' et '+a[a.length-1]:a[0];
@@ -2158,7 +2146,6 @@ function viewList(){
   if(S.sel&&BY[S.sel])return detail(BY[S.sel]);
   return `<div class="find"><input id="q" type="search" placeholder="Chercher un musée" value="${esc(S.q)}" aria-label="Chercher un musée">
     <div class="seg" role="group" aria-label="Filtre">${[['all','Tous'],['todo','À faire'],['done','Faits']].map(x=>`<button data-a="flt" data-v="${x[0]}" aria-pressed="${S.flt===x[0]}">${x[1]}</button>`).join('')}</div></div>
-    <div class="actions">${S.pinMode?'<button class="btn quiet" data-a="pinmode">Annuler</button>':S.pin?'<button class="btn quiet" data-a="pinmode">Déplacer ma position</button><button class="btn quiet" data-a="pinclear">Trier par arrondissement</button>':`<button class="btn quiet" data-a="locate"${S.locating?' disabled':''}>${S.locating?'Recherche de ta position…':'Trier par distance depuis ma position'}</button>`}</div>
     <p class="note" style="margin-top:12px">Sur la carte, chaque musée est le bâtiment au toit rouge. Son toit passe au vert quand tu l'as fait. Touche le nom d'un monument pour lire sa fiche.</p>
     <div id="rows"></div>
     <h3>Monuments dessinés sur la carte</h3>
@@ -2174,10 +2161,9 @@ function fillRows(){
     if(S.flt==='todo'&&d)return false;if(S.flt==='done'&&!d)return false;
     return !q||(m.n+' '+m.s+' '+m.a+' '+m.g).toLowerCase().includes(q);
   });
-  if(S.pin)rows=rows.map(m=>({m,t:travel(S.pin,m,S.opt.mode)})).sort((a,b)=>a.t-b.t);
-  else rows=rows.sort((a,b)=>num(a.a)-num(b.a)||a.n.localeCompare(b.n,'fr')).map(m=>({m}));
-  el.innerHTML=rows.length?rows.map(({m,t})=>{const d=S.done.includes(m.id);
-    return `<div class="row"><button class="cb${justDone(m.id)?' pop':''}" data-a="done" data-id="${m.id}" aria-pressed="${d}" aria-label="Fait : ${esc(m.n)}"></button><button class="rm" data-a="sel" data-id="${m.id}"><b>${esc(m.n)}</b><span>${t!=null?'À '+t+' min, ':''}${m.a}, ${dh(durOf(m.id))} sur place${m.cl.length?', '+closedText(m).toLowerCase():''}</span></button></div>`;}).join(''):'<p class="note" style="padding-top:12px">Aucun musée ne correspond.</p>';
+  rows=rows.sort((a,b)=>num(a.a)-num(b.a)||a.n.localeCompare(b.n,'fr'));
+  el.innerHTML=rows.length?rows.map(m=>{const d=S.done.includes(m.id);
+    return `<div class="row"><button class="cb${justDone(m.id)?' pop':''}" data-a="done" data-id="${m.id}" aria-pressed="${d}" aria-label="Fait : ${esc(m.n)}"></button><button class="rm" data-a="sel" data-id="${m.id}"><b>${esc(m.n)}</b><span>${m.a}, ${dh(durOf(m.id))} sur place${m.cl.length?', '+closedText(m).toLowerCase():''}</span></button></div>`;}).join(''):'<p class="note" style="padding-top:12px">Aucun musée ne correspond.</p>';
 }
 let lastKey=null;
 function render(){
@@ -2194,8 +2180,7 @@ function render(){
 let hintOn=false,noteTxt='',noteT=0;
 function toast(){
   const el=$('#toast');
-  if(S.pinMode){el.textContent=S.pinMsg||'Touche la maquette là où tu te trouves.';el.hidden=false;}
-  else if(noteTxt){el.textContent=noteTxt;el.hidden=false;}
+  if(noteTxt){el.textContent=noteTxt;el.hidden=false;}
   else if(hintOn){el.textContent=cityFailed?'La carte détaillée n\'a pas pu se charger. Les épingles et les parcours fonctionnent quand même.':COARSE?'Glisse pour te déplacer. Pince pour zoomer, pivote avec deux doigts.':'Glisse pour te déplacer, molette pour zoomer, clic droit pour pivoter.';el.hidden=false;}
   else el.hidden=true;
 }
@@ -2360,28 +2345,14 @@ function setSnap(n){snap=n;layout();}
 function selectMon(id){
   if(id==='eiffel')adminTap();
   const m=MBY[id];if(!m)return;
-  S.mon=id;S.sel=null;S.pinMode=false;S.tab='list';if(!wide()&&snap==='peek')setSnap('half');
+  S.mon=id;S.sel=null;S.tab='list';if(!wide()&&snap==='peek')setSnap('half');
   render();G.focusLL(m.lo,m.la,G.VD&&G.VD[id],id);
 }
 function select(id){
   S.sel=id;S.mon=null;S.tab='list';if(!wide()&&snap==='peek')setSnap('half');
   render();G.focus(id,true);
 }
-function locate(){
-  const tap=msg=>{S.locating=false;S.pinMode=true;S.pinMsg=msg||'';if(!wide())setSnap('peek');render();};
-  if(!navigator.geolocation){tap();return;}
-  S.locating=true;render();
-  let over=false;const end=()=>{if(over)return false;over=true;clearTimeout(tm);return true;};
-  const tm=setTimeout(()=>{if(end())tap('Position introuvable. Touche la maquette là où tu te trouves.');},12000);
-  try{navigator.geolocation.getCurrentPosition(p=>{
-      if(!end())return;const la=p.coords.latitude,lo=p.coords.longitude;
-      if(Math.abs(wx(lo))<11.5&&Math.abs(wz(la))<7.6){S.locating=false;S.pin={la,lo};S.pinMode=false;S.sel=null;S.tab='list';render();G.focusLL(lo,la);}
-      else tap('Tu es hors de la carte. Touche la maquette là où tu seras.');
-    },()=>{if(end())tap();},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});}
-  catch(e){if(end())tap();}
-}
 G.onTap=(x,y,id)=>{
-  if(S.pinMode){const p=G.groundLL(x,y);if(p){S.pin=p;S.pinMode=false;S.sel=null;S.tab='list';render();}return;}
   if(!id){const q=G.groundLL&&G.groundLL(x,y),e=MBY.eiffel;if(q&&Math.hypot((q.lo-e.lo)*73211,(q.la-e.la)*111319)<350){adminTap();return;}}
   if(id)select(id);
 };
@@ -2390,7 +2361,7 @@ document.addEventListener('click',e=>{
   const mo=e.target.closest('[data-mon]');if(mo){selectMon(mo.dataset.mon);return;}
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;
-  if(a==='tab'){S.tab=v;S.mon=null;S.pinMode=false;if(!wide()&&snap==='peek')setSnap('half');render();if(v==='list'&&S.sel)G.focus(S.sel);else if(v==='list')G.fitAll();else G.fitRoute();}
+  if(a==='tab'){S.tab=v;S.mon=null;if(!wide()&&snap==='peek')setSnap('half');render();if(v==='list'&&S.sel)G.focus(S.sel);else if(v==='list')G.fitAll();else G.fitRoute();}
   else if(a==='sel')select(id);
   else if(a==='go')hideIntro();
   else if(a==='mon')selectMon(id);
@@ -2398,10 +2369,7 @@ document.addEventListener('click',e=>{
   else if(a==='back'){S.sel=null;S.mon=null;render();G.fitAll();}
   else if(a==='done'){JUST={id,t:performance.now()};S.done=S.done.includes(id)?S.done.filter(x=>x!==id):S.done.concat(id);replan();save();render();}
   else if(a==='dur'){const c=Math.min(480,Math.max(15,durOf(id)+(+v)));S.dur[id]=c;if(c===BY[id].d)delete S.dur[id];replan();save();render();}
-  else if(a==='pinmode'){S.pinMode=!S.pinMode;S.pinMsg='';if(S.pinMode&&!wide())setSnap('peek');render();}
-  else if(a==='locate')locate();
   else if(a==='share')shareRun();
-  else if(a==='pinclear'){S.pin=null;S.pinMode=false;render();}
   else if(a==='mode'){S.opt.mode=v;replan();save();render();G.fitRoute();}
   else if(a==='day'){S.day=+b.dataset.i;S.sel=null;render();G.fitRoute();}
   else if(a==='runday'){S.day=+b.dataset.i;startRun(S.day);}
@@ -2490,7 +2458,7 @@ function start(hot){
   if(!S.opt.date||S.opt.date<todayISO())S.opt.date=todayISO();
   {const n=new Date();if(S.opt.date===todayISO()&&n.getHours()*60+n.getMinutes()>S.opt.to-120&&!(S.run&&!S.run.fin)){n.setDate(n.getDate()+1);S.opt.date=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());}}
   loadRG();
-  S.done=(S.done||[]).filter(id=>BY[id]);S.dur=S.dur||{};S.pb=S.pb||{};S.pinMode=false;
+  S.done=(S.done||[]).filter(id=>BY[id]);S.dur=S.dur||{};S.pb=S.pb||{};delete S.pin;delete S.pinMode;
   if(!['days','run','list'].includes(S.tab))S.tab='days';
   if(S.run&&!S.run.fin)S.tab='run';
   if(S.sel&&!BY[S.sel])S.sel=null;
@@ -2499,7 +2467,7 @@ function start(hot){
   if(!(S.run&&!S.run.fin))showIntro();
   if(window.THREE)boot3D();
   else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=boot3D;s.onerror=boot3D;document.head.appendChild(s);}
-  const snapshot=()=>({tab:S.tab,sel:S.sel,day:S.day,pin:S.pin,done:S.done,dur:S.dur,pb:S.pb,run:S.run,opt:S.opt,style:S.style});
+  const snapshot=()=>({tab:S.tab,sel:S.sel,day:S.day,done:S.done,dur:S.dur,pb:S.pb,run:S.run,opt:S.opt,style:S.style});
   if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(snapshot);
 }
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);

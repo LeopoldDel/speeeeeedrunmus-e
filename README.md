@@ -13,7 +13,6 @@ Une carte gravée de Paris en 3D pour visiter 43 musées de la capitale : le sit
 - Animations : le fil du parcours se trace en arcs d'un musée à l'autre et une comète le parcourt ; choisir un musée fait naître des ondes au sol, le marquer comme fait ajoute des confettis ; la liste des journées et le trajet du jour s'animent quand ils changent. Tout s'arrête si le système demande de réduire les animations.
 - Journées détaillées : chaque musée porte son heure d'arrivée, son attente à l'entrée et son temps de visite ; entre deux musées, le déjeuner, le trajet et, s'il y a lieu, l'attente avant l'ouverture. L'horaire s'additionne ligne à ligne.
 - Carte lisible : le cadrage et les noms des étapes évitent les boutons de la carte, les numéros d'étapes ne se chevauchent plus, et la vue 2D est un plan, nord en haut.
-- Ma position : le bouton de tri par distance utilise la position du téléphone ; si elle est refusée ou hors de la carte, on touche la maquette là où l'on se trouve.
 - Fin de chrono : la carte garde la journée bouclée, le bilan dit l'avance ou le retard sur le plan, et le temps se partage depuis le téléphone (ou se copie).
 - Accessibilité : onglets pilotables aux flèches du clavier, annonces lues par les lecteurs d'écran, accueil isolé du reste de la page.
 
